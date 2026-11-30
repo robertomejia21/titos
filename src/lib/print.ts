@@ -200,6 +200,9 @@ export function imprimirTicket(titulo: string, contenidoHTML: string, ventanaPre
 
   ventana.document.close();
   ventana.focus();
+  // Al terminar (o cancelar) la impresión la ventana del ticket se cierra sola. Con Chrome en
+  // --kiosk-printing no hay diálogo, y sin esto quedaría una ventana abierta por cada venta.
+  ventana.addEventListener("afterprint", () => setTimeout(() => cerrarVentanaTicket(ventana), 300));
   ventana.print();
   return true;
   } catch {
