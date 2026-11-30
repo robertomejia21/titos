@@ -1297,6 +1297,12 @@ export function PuntoVentaForm({ sucursalNombre = "" }: { sucursalNombre?: strin
   // Escáner conectado por el puente local. Con una ventana abierta (cobro, pesado, cancelación…)
   // el código no se procesa, para no agregar productos por detrás del cobro.
   useEscaner((leido) => {
+    // En la consulta de precio el código se consulta ahí, sin tocar el carrito.
+    if (modalPrecio && document.querySelectorAll("[data-modal]").length === 1) {
+      setPrecioCodigo(leido);
+      buscarPrecioDe(leido);
+      return;
+    }
     if (document.querySelector("[data-modal]")) return;
     procesarValor(leido, "puente");
   });
@@ -2027,10 +2033,20 @@ export function PuntoVentaForm({ sucursalNombre = "" }: { sucursalNombre?: strin
 
   function buscarPrecio(e: React.FormEvent) {
     e.preventDefault();
-    if (!precioCodigo.trim()) return;
-    // Misma regla que la casilla del carrito: el SKU exacto manda, y si el
-    // nombre no identifica uno solo se muestran las candidatas.
-    const { exacto, coincidencias } = buscarProducto(productos, precioCodigo);
+    buscarPrecioDe(precioCodigo);
+  }
+
+  function buscarPrecioDe(valor: string) {
+    if (!valor.trim()) return;
+    // Misma regla que la casilla del carrito: el SKU exacto manda (también sin la
+    // letra que agrega el lector), y si el nombre no identifica uno solo se
+    // muestran las candidatas.
+    const { exacto: tal, coincidencias } = buscarProducto(productos, valor);
+    let exacto = tal;
+    if (!exacto) {
+      const limpio = codigoSinLetraDeLector(valor);
+      if (limpio !== valor.trim()) exacto = buscarProducto(productos, limpio).exacto;
+    }
     setPrecioResultado(exacto);
     setPrecioCandidatos(exacto ? [] : coincidencias);
   }
