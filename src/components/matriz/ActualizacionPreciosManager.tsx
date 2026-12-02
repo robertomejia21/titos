@@ -190,7 +190,7 @@ export function ActualizacionPreciosManager() {
   /** Plantilla con todo el catálogo y sus valores actuales como referencia. */
   function descargarPlantillaCatalogo() {
     const encabezados = puedeVerCosto
-      ? [COL_SKU, COL_PRODUCTO, COL_PRECIO_ACTUAL, COL_COSTO_ACTUAL, COL_PRECIO_NUEVO, COL_COSTO_NUEVO]
+      ? [COL_SKU, COL_PRODUCTO, COL_COSTO_ACTUAL, COL_PRECIO_ACTUAL, COL_COSTO_NUEVO, COL_PRECIO_NUEVO]
       : [COL_SKU, COL_PRODUCTO, COL_PRECIO_ACTUAL, COL_PRECIO_NUEVO];
     const filasPlantilla = productos.map((p) => ({
       [COL_SKU]: p.sku,
