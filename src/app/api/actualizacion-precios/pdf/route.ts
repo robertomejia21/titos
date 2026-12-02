@@ -35,7 +35,11 @@ export async function GET(req: NextRequest) {
   if (!rango) return badRequest("Periodo inválido");
 
   await connectDB();
-  const cambios = await ActualizacionPrecio.find({ createdAt: { $gte: rango.desde, $lte: rango.hasta } })
+  // Las sucursales solo necesitan los cambios de precio de venta, no los de costo.
+  const cambios = await ActualizacionPrecio.find({
+    createdAt: { $gte: rango.desde, $lte: rango.hasta },
+    $expr: { $ne: ["$precioAnterior", "$precioNuevo"] },
+  })
     .populate("productoId", "categoria unidad")
     .sort({ nombre: 1, createdAt: 1 })
     .lean();

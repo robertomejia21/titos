@@ -53,6 +53,8 @@ export async function GET(req: NextRequest) {
         precioCompra: producto.precioCompra ?? null,
         precioAnterior: c.precioAnterior,
         precioNuevo: c.precioNuevo,
+        costoAnterior: c.costoAnterior ?? null,
+        costoNuevo: c.costoNuevo ?? null,
         origen: c.origen,
         fecha: c.createdAt,
       };
@@ -60,7 +62,23 @@ export async function GET(req: NextRequest) {
   );
 }
 
-type ItemEntrada = { productoId?: string; codigo?: string; precio: unknown };
+type ItemEntrada = { productoId?: string; codigo?: string; precio?: unknown; costo?: unknown };
+
+/** Vacío/ausente = no se cambia; número > 0 = nuevo valor; cualquier otra cosa = inválido. */
+function leerImporte(valor: unknown): number | null | "invalido" {
+  if (valor === undefined || valor === null || valor === "") return null;
+  const n = Number(valor);
+  return Number.isFinite(n) && n > 0 ? Number(n.toFixed(2)) : "invalido";
+}
+
+async function buscarPorCodigo(codigo: string) {
+  const exacto = await Producto.findOne({ sku: new RegExp(`^${escapeRegExp(codigo)}$`, "i") });
+  if (exacto || !/^\d+$/.test(codigo)) return exacto;
+  // Excel quita los ceros a la izquierda de los códigos numéricos: se acepta
+  // si hay un solo producto que coincide ignorándolos.
+  const candidatos = await Producto.find({ sku: new RegExp(`^0*${codigo.replace(/^0+/, "")}$`) }).limit(2);
+  return candidatos.length === 1 ? candidatos[0] : null;
+}
 
 export async function POST(req: NextRequest) {
   const session = await requireSession(req);
@@ -72,11 +90,20 @@ export async function POST(req: NextRequest) {
     return badRequest("Debes enviar al menos un producto a actualizar");
   }
   const origen = body.origen === "excel" ? "excel" : "manual";
-  if (body.items.length > 2000) return badRequest("Máximo 2000 productos por importación");
+  if (body.items.length > 5000) return badRequest("Máximo 5000 productos por importación");
+
+  // Mismo criterio que el catálogo (/api/productos): solo administración y
+  // compras ven el costo, así que solo ellos lo pueden cambiar.
+  const puedeCambiarCosto = !session.perfilDocumentoId || ["web-administrador", "web-compras"].includes(session.perfilDocumentoId);
+  if (!puedeCambiarCosto && (body.items as ItemEntrada[]).some((i) => leerImporte(i.costo) !== null)) {
+    return forbidden();
+  }
 
   await connectDB();
 
   let actualizados = 0;
+  let preciosCambiados = 0;
+  let costosCambiados = 0;
   const noEncontrados: string[] = [];
   const invalidos: string[] = [];
   const sinCambio: string[] = [];
@@ -84,30 +111,32 @@ export async function POST(req: NextRequest) {
   for (const item of body.items as ItemEntrada[]) {
     const codigo = String(item.codigo ?? "").trim();
     const etiqueta = codigo || String(item.productoId ?? "");
-    const precio = Number(item.precio);
+    const precio = leerImporte(item.precio);
+    const costo = leerImporte(item.costo);
 
-    if (!Number.isFinite(precio) || precio <= 0) {
+    if (precio === "invalido" || costo === "invalido" || (precio === null && costo === null)) {
       invalidos.push(etiqueta);
       continue;
     }
 
-    const producto = item.productoId
-      ? await Producto.findById(item.productoId)
-      : await Producto.findOne({ sku: new RegExp(`^${escapeRegExp(codigo)}$`, "i") });
+    const producto = item.productoId ? await Producto.findById(item.productoId) : await buscarPorCodigo(codigo);
 
     if (!producto) {
       noEncontrados.push(etiqueta);
       continue;
     }
 
-    const precioNuevo = Number(precio.toFixed(2));
-    if (producto.precioVenta === precioNuevo) {
+    const cambiaPrecio = precio !== null && producto.precioVenta !== precio;
+    const cambiaCosto = costo !== null && producto.precioCompra !== costo;
+    if (!cambiaPrecio && !cambiaCosto) {
       sinCambio.push(producto.sku);
       continue;
     }
 
     const precioAnterior = producto.precioVenta;
-    producto.precioVenta = precioNuevo;
+    const costoAnterior = producto.precioCompra;
+    if (cambiaPrecio) producto.precioVenta = precio;
+    if (cambiaCosto) producto.precioCompra = costo;
     await producto.save();
 
     await ActualizacionPrecio.create({
@@ -115,12 +144,16 @@ export async function POST(req: NextRequest) {
       sku: producto.sku,
       nombre: producto.nombre,
       precioAnterior,
-      precioNuevo,
+      precioNuevo: producto.precioVenta,
+      costoAnterior: cambiaCosto ? costoAnterior : null,
+      costoNuevo: cambiaCosto ? producto.precioCompra : null,
       origen,
       usuarioId: session.userId,
     });
     actualizados++;
+    if (cambiaPrecio) preciosCambiados++;
+    if (cambiaCosto) costosCambiados++;
   }
 
-  return NextResponse.json({ actualizados, noEncontrados, invalidos, sinCambio });
+  return NextResponse.json({ actualizados, preciosCambiados, costosCambiados, noEncontrados, invalidos, sinCambio });
 }
