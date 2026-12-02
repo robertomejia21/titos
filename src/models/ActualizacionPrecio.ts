@@ -8,6 +8,10 @@ const ActualizacionPrecioSchema = new Schema(
     nombre: { type: String, required: true },
     precioAnterior: { type: Number, required: true },
     precioNuevo: { type: Number, required: true },
+    // Costo de compra. null = ese cambio no tocó el costo (si solo cambió el
+    // costo, precioAnterior y precioNuevo quedan iguales).
+    costoAnterior: { type: Number, default: null },
+    costoNuevo: { type: Number, default: null },
     origen: { type: String, enum: ["excel", "manual"], required: true },
     usuarioId: { type: Schema.Types.ObjectId, ref: "User", default: null },
   },
