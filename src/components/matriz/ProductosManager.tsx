@@ -288,6 +288,7 @@ export function ProductosManager({ initialQuery = "", initialCreate = false }: {
   const [loading, setLoading] = useState(true);
   const [busqueda, setBusqueda] = useState(initialQuery);
   const [busquedaDebounced, setBusquedaDebounced] = useState(initialQuery);
+  const [skuExacto, setSkuExacto] = useState(false);
   const [categoriaFiltro, setCategoriaFiltro] = useState("");
   const [orden, setOrden] = useState<"nombre" | "anaquel">("nombre");
   const [page, setPage] = useState(1);
@@ -307,6 +308,7 @@ export function ProductosManager({ initialQuery = "", initialCreate = false }: {
     setLoading(true);
     const params = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
     if (busquedaDebounced) params.set("q", busquedaDebounced);
+    if (busquedaDebounced && skuExacto) params.set("exacto", "1");
     if (categoriaFiltro) params.set("categoria", categoriaFiltro);
     if (orden === "anaquel") params.set("orden", "anaquel");
 
@@ -317,7 +319,7 @@ export function ProductosManager({ initialQuery = "", initialCreate = false }: {
       setTotal(data.total);
     }
     setLoading(false);
-  }, [page, busquedaDebounced, categoriaFiltro, orden]);
+  }, [page, busquedaDebounced, skuExacto, categoriaFiltro, orden]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- recarga desde el servidor cuando cambian página, búsqueda o filtro
@@ -327,7 +329,7 @@ export function ProductosManager({ initialQuery = "", initialCreate = false }: {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- vuelve a la página 1 cuando cambia la búsqueda, el filtro o el orden
     setPage(1);
-  }, [busquedaDebounced, categoriaFiltro, orden]);
+  }, [busquedaDebounced, skuExacto, categoriaFiltro, orden]);
 
   useEffect(() => {
     fetch("/api/lineas")
@@ -342,6 +344,7 @@ export function ProductosManager({ initialQuery = "", initialCreate = false }: {
 
   function actualizarBusqueda(value: string) {
     setBusqueda(value);
+    setSkuExacto(false);
   }
 
   function actualizarCategoriaFiltro(value: string) {
@@ -359,6 +362,13 @@ export function ProductosManager({ initialQuery = "", initialCreate = false }: {
                 placeholder="Buscar por nombre, SKU, alias o anaquel..."
                 value={busqueda}
                 onChange={(e) => actualizarBusqueda(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter") return;
+                  e.preventDefault();
+                  // Enter busca el SKU exacto (p. ej. "49" no trae "7501491…").
+                  setSkuExacto(true);
+                  setBusquedaDebounced(busqueda.trim());
+                }}
               />
             </div>
             <div className="w-full sm:w-44">

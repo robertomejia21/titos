@@ -47,7 +47,10 @@ export async function GET(req: NextRequest) {
 
   const filter: Record<string, unknown> = { activo: true };
   if (categoria) filter.categoria = categoria;
-  if (q) {
+  if (q && url.searchParams.get("exacto") === "1") {
+    // Enter en el buscador: solo el producto cuyo SKU es exactamente lo tecleado.
+    filter.sku = new RegExp(`^${escapeRegExp(q)}$`, "i");
+  } else if (q) {
     const regex = new RegExp(escapeRegExp(q), "i");
     filter.$or = [{ nombre: regex }, { sku: regex }, { alias: regex }, { anaquel: regex }];
   }
