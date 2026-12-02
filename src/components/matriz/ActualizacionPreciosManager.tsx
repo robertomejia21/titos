@@ -203,7 +203,7 @@ export function ActualizacionPreciosManager() {
 
   /** Plantilla vacía: solo los encabezados y una fila de ejemplo. */
   function descargarPlantillaVacia(formato: "xlsx" | "csv") {
-    const encabezados = puedeVerCosto ? [COL_SKU, COL_PRECIO_NUEVO, COL_COSTO_NUEVO] : [COL_SKU, COL_PRECIO_NUEVO];
+    const encabezados = puedeVerCosto ? [COL_SKU, COL_COSTO_NUEVO, COL_PRECIO_NUEVO] : [COL_SKU, COL_PRECIO_NUEVO];
     if (formato === "xlsx") {
       guardarLibro([], encabezados, "plantilla-precios.xlsx");
       return;
