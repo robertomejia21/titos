@@ -7,6 +7,7 @@
 //
 //   1. SKU exacto      → es un escaneo, se agrega sin preguntar
 //   2. Alias exacto    → el mismo trato: alguien lo registró para esto
+//   -  Solo números sin SKU/alias exacto → no se encontró (no hay parciales)
 //   3. Palabras sueltas → búsqueda por nombre, y si hay varias candidatas NO se
 //                         adivina: se le muestran al cajero para que elija
 //
@@ -56,6 +57,10 @@ export function buscarProducto<T extends ProductoBuscable>(
 
   const porAlias = productos.find((p) => p.alias?.some((a) => normalizar(a) === q));
   if (porAlias) return { exacto: porAlias, coincidencias: [] };
+
+  // Solo números es un código: si no coincide exacto, no se buscan los SKU que
+  // lo contienen ("49" no debe ofrecer ni agregar "7501491…").
+  if (/^\d+$/.test(q)) return { exacto: null, coincidencias: [] };
 
   // Todas las palabras tienen que aparecer, en cualquier orden: así "leche
   // entera" encuentra "Leche entera deslactosada 1L" y "entera leche" también.
