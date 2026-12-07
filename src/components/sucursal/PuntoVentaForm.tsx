@@ -395,8 +395,12 @@ export function PuntoVentaForm({ sucursalNombre = "" }: { sucursalNombre?: strin
   // solo. Se le muestran al cajero para que elija: adivinar aquí es cobrar
   // el producto equivocado.
   const [candidatos, setCandidatos] = useState<Producto[]>([]);
+  // Candidata resaltada con las flechas (-1 = ninguna). Solo las flechas la
+  // activan, así un escaneo + Enter nunca toma una candidata por accidente.
+  const [candidatoActivo, setCandidatoActivo] = useState(-1);
   /** Lo mismo para la consulta de precio (F2). */
   const [precioCandidatos, setPrecioCandidatos] = useState<Producto[]>([]);
+  const [precioCandidatoActivo, setPrecioCandidatoActivo] = useState(-1);
   const cobroEnCurso = useRef(false);
   const [avisoImpresion, setAvisoImpresion] = useState("");
   const [procesando, setProcesando] = useState(false);
@@ -1279,6 +1283,7 @@ export function PuntoVentaForm({ sucursalNombre = "" }: { sucursalNombre?: strin
       // agregando una palabra en vez de volver a escribir todo.
       setError(null);
       setCandidatos(coincidencias);
+      setCandidatoActivo(-1);
       return;
     }
 
@@ -2049,6 +2054,7 @@ export function PuntoVentaForm({ sucursalNombre = "" }: { sucursalNombre?: strin
     }
     setPrecioResultado(exacto);
     setPrecioCandidatos(exacto ? [] : coincidencias);
+    setPrecioCandidatoActivo(-1);
   }
 
   const productosDisponibles = useMemo(
@@ -2316,8 +2322,21 @@ export function PuntoVentaForm({ sucursalNombre = "" }: { sucursalNombre?: strin
                 icon={ScanLine}
                 autoFocus
                 value={codigo}
-                onChange={(e) => setCodigo(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Escape" && candidatos.length > 0) { e.stopPropagation(); setCandidatos([]); setCodigo(""); } }}
+                onChange={(e) => { setCodigo(e.target.value); setCandidatoActivo(-1); }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape" && candidatos.length > 0) { e.stopPropagation(); setCandidatos([]); setCodigo(""); return; }
+                  if ((e.key === "ArrowDown" || e.key === "ArrowUp") && candidatos.length > 0) {
+                    e.preventDefault();
+                    const n = candidatos.length;
+                    setCandidatoActivo((prev) => (prev < 0 ? (e.key === "ArrowDown" ? 0 : n - 1) : (prev + (e.key === "ArrowDown" ? 1 : -1) + n) % n));
+                    return;
+                  }
+                  if (e.key === "Enter" && candidatoActivo >= 0 && candidatos[candidatoActivo]) {
+                    e.preventDefault();
+                    const p = candidatos[candidatoActivo];
+                    setCodigo(""); setCandidatos([]); setCandidatoActivo(-1); agregarOPesar(p);
+                  }
+                }}
                 placeholder="Escanea, o escribe el código o el nombre y presiona Enter"
                 className="rounded-r-none border-r-0 text-base"
               />
@@ -2348,12 +2367,12 @@ export function PuntoVentaForm({ sucursalNombre = "" }: { sucursalNombre?: strin
               Varios productos coinciden con &ldquo;{codigo.trim()}&rdquo;. Elige uno:
             </p>
             <ul className="divide-y divide-black/5 overflow-hidden rounded-lg border border-black/10 bg-white">
-              {candidatos.map((p) => (
+              {candidatos.map((p, i) => (
                 <li key={p._id}>
                   <button
                     type="button"
                     onClick={() => { setCodigo(""); agregarOPesar(p); inputRef.current?.focus(); }}
-                    className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-sky-50"
+                    className={`flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-sky-50 ${i === candidatoActivo ? "bg-sky-100" : ""}`}
                   >
                     <span>
                       <span className="font-medium">{p.nombre}</span>
@@ -3181,7 +3200,22 @@ export function PuntoVentaForm({ sucursalNombre = "" }: { sucursalNombre?: strin
               icon={ScanLine}
               autoFocus
               value={precioCodigo}
-              onChange={(e) => setPrecioCodigo(e.target.value)}
+              onChange={(e) => { setPrecioCodigo(e.target.value); setPrecioCandidatoActivo(-1); }}
+              onKeyDown={(e) => {
+                if (precioResultado !== null || precioCandidatos.length === 0) return;
+                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                  e.preventDefault();
+                  const n = precioCandidatos.length;
+                  setPrecioCandidatoActivo((prev) => (prev < 0 ? (e.key === "ArrowDown" ? 0 : n - 1) : (prev + (e.key === "ArrowDown" ? 1 : -1) + n) % n));
+                  return;
+                }
+                if (e.key === "Enter" && precioCandidatoActivo >= 0 && precioCandidatos[precioCandidatoActivo]) {
+                  e.preventDefault();
+                  setPrecioResultado(precioCandidatos[precioCandidatoActivo]);
+                  setPrecioCandidatos([]);
+                  setPrecioCandidatoActivo(-1);
+                }
+              }}
               placeholder="Escanea o escribe el código del producto"
             />
             <Button type="submit">Buscar</Button>
@@ -3195,12 +3229,12 @@ export function PuntoVentaForm({ sucursalNombre = "" }: { sucursalNombre?: strin
               <div>
                 <p className="mb-2 text-sm text-black/60">Varios productos coinciden. Elige uno:</p>
                 <ul className="divide-y divide-black/5 rounded-lg border border-black/10">
-                  {precioCandidatos.map((p) => (
+                  {precioCandidatos.map((p, i) => (
                     <li key={p._id}>
                       <button
                         type="button"
                         onClick={() => { setPrecioResultado(p); setPrecioCandidatos([]); }}
-                        className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-black/3"
+                        className={`flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-black/3 ${i === precioCandidatoActivo ? "bg-black/5" : ""}`}
                       >
                         <span>
                           <span className="font-medium">{p.nombre}</span>
