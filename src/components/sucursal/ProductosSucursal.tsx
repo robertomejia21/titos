@@ -32,6 +32,7 @@ export function ProductosSucursal({ initialQuery = "" }: { initialQuery?: string
   const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [loading, setLoading] = useState(true);
   const [busqueda, setBusqueda] = useState(initialQuery);
+  const [skuExacto, setSkuExacto] = useState(false);
   const [categoriaFiltro, setCategoriaFiltro] = useState("");
   const [soloConStock, setSoloConStock] = useState(false);
   const [page, setPage] = useState(1);
@@ -52,8 +53,9 @@ export function ProductosSucursal({ initialQuery = "" }: { initialQuery?: string
   const productosFiltrados = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
     return productos.filter((p) => {
-      const coincideBusqueda =
-        !q ||
+      const coincideBusqueda = skuExacto
+        ? !q || p.sku.toLowerCase() === q || (p.alias ?? []).some((a) => a.toLowerCase() === q)
+        : !q ||
         p.nombre.toLowerCase().includes(q) ||
         p.sku.toLowerCase().includes(q) ||
         (p.alias ?? []).some((a) => a.toLowerCase().includes(q));
@@ -61,7 +63,7 @@ export function ProductosSucursal({ initialQuery = "" }: { initialQuery?: string
       const coincideStock = !soloConStock || (inventario.get(p._id)?.stockActual ?? 0) > 0;
       return coincideBusqueda && coincideCategoria && coincideStock;
     });
-  }, [productos, inventario, busqueda, categoriaFiltro, soloConStock]);
+  }, [productos, inventario, busqueda, skuExacto, categoriaFiltro, soloConStock]);
 
   const totalPages = Math.max(1, Math.ceil(productosFiltrados.length / PAGE_SIZE));
   const paginaActual = Math.min(page, totalPages);
@@ -69,6 +71,7 @@ export function ProductosSucursal({ initialQuery = "" }: { initialQuery?: string
 
   function actualizarBusqueda(value: string) {
     setBusqueda(value);
+    setSkuExacto(false);
     setPage(1);
   }
 
@@ -94,6 +97,13 @@ export function ProductosSucursal({ initialQuery = "" }: { initialQuery?: string
               placeholder="Buscar por nombre, SKU o alias..."
               value={busqueda}
               onChange={(e) => actualizarBusqueda(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                // Enter busca el SKU exacto (p. ej. "1" trae solo el producto con SKU 1).
+                setSkuExacto(true);
+                setPage(1);
+              }}
             />
           </div>
           <div className="w-full sm:w-44">
