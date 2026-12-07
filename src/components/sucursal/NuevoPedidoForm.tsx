@@ -253,7 +253,7 @@ export function NuevoPedidoForm() {
             {cargandoResurtido ? "Calculando..." : "Cargar sugerencia de resurtido"}
           </Button>
         </div>
-        <ProductoCombobox productos={productosDisponibles} value={productoSeleccionado} onChange={agregarProducto} />
+        <ProductoCombobox productos={productosDisponibles} value={productoSeleccionado} onChange={agregarProducto} limpiarAlSeleccionar />
         {bloqueados.size ? (
           <p className="mt-1.5 text-xs text-black/50" title={[...bloqueados.values()].map((p) => `${p.nombre}: vuelve el ${textoMesDia(p.temporada?.inicio)}`).join("\n")}>
             {bloqueados.size} producto(s) de temporada no se pueden pedir hasta que vuelva su temporada.

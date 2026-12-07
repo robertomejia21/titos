@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Input } from "@/components/ui";
+import { buscarProducto } from "@/lib/buscarProducto";
 
 type ProductoOpcion = {
   _id: string;
@@ -15,14 +16,18 @@ export function ProductoCombobox({
   value,
   onChange,
   placeholder = "Buscar producto por nombre, SKU o alias...",
+  limpiarAlSeleccionar = false,
 }: {
   productos: ProductoOpcion[];
   value: string;
   onChange: (productoId: string) => void;
   placeholder?: string;
+  /** Deja la casilla vacía tras elegir, para capturar varios productos seguidos. */
+  limpiarAlSeleccionar?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const [noEncontrado, setNoEncontrado] = useState(false);
   const blurTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const seleccionado = useMemo(() => productos.find((p) => p._id === value) ?? null, [productos, value]);
@@ -54,13 +59,28 @@ export function ProductoCombobox({
   function handleChange(text: string) {
     setQuery(text);
     setOpen(true);
+    setNoEncontrado(false);
     if (value) onChange("");
   }
 
   function seleccionar(p: ProductoOpcion) {
     onChange(p._id);
-    setQuery(`${p.nombre} (${p.sku})`);
+    setQuery(limpiarAlSeleccionar ? "" : `${p.nombre} (${p.sku})`);
     setOpen(false);
+    setNoEncontrado(false);
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    // Igual que en la caja: Enter toma el SKU (o alias) exacto, p. ej. "1" → el producto con SKU 1.
+    const { exacto } = buscarProducto(productos, query);
+    if (exacto) {
+      seleccionar(exacto);
+    } else {
+      setNoEncontrado(true);
+      setOpen(true);
+    }
   }
 
   function handleFocus() {
@@ -79,11 +99,16 @@ export function ProductoCombobox({
         onChange={(e) => handleChange(e.target.value)}
         onFocus={handleFocus}
         onBlur={handleBlur}
+        onKeyDown={handleKeyDown}
         placeholder={placeholder}
         autoComplete="off"
       />
       {open ? (
-        resultados.length > 0 ? (
+        noEncontrado && /^\d+$/.test(query.trim()) ? (
+          <div className="absolute z-10 mt-1 w-full rounded-lg border border-black/10 bg-white p-3 text-sm text-black/40 shadow-lg">
+            No se encontró ningún producto con el SKU {query.trim()}
+          </div>
+        ) : resultados.length > 0 ? (
           <div className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-black/10 bg-white shadow-lg">
             {resultados.map((p) => (
               <button
