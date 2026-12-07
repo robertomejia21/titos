@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Check, IdCard, QrCode } from "lucide-react";
+import { Check, IdCard, QrCode, Trash2 } from "lucide-react";
 import { Button, Card, EstadoBadge, EmptyState, Input, Select, Modal, formatMoney, Pagination } from "@/components/ui";
 import { usePaginacion } from "@/components/usePaginacion";
 import { EnviarWhatsAppControl } from "@/components/EnviarWhatsAppControl";
@@ -1143,6 +1143,26 @@ export function PedidosManager({ verMontos }: { verMontos: boolean }) {
   const [resultadoNivelador, setResultadoNivelador] = useState<string | null>(null);
   const [pedidoModal, setPedidoModal] = useState<Pedido | null>(null);
   const [matrizAbierta, setMatrizAbierta] = useState(false);
+  const [aEliminar, setAEliminar] = useState<Pedido | null>(null);
+  const [eliminando, setEliminando] = useState(false);
+  const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
+  const [avisoEliminado, setAvisoEliminado] = useState<string | null>(null);
+
+  async function eliminarPedido() {
+    if (!aEliminar) return;
+    setEliminando(true);
+    setErrorEliminar(null);
+    const res = await fetch(`/api/pedidos/${aEliminar._id}`, { method: "DELETE" });
+    const data = await res.json().catch(() => ({}));
+    setEliminando(false);
+    if (!res.ok) {
+      setErrorEliminar(data.error || "No se pudo eliminar el pedido");
+      return;
+    }
+    setAvisoEliminado(`Se eliminó el pedido ${aEliminar.folio} y su mercancía asignada regresó a la existencia del CEDIS.`);
+    setAEliminar(null);
+    cargar();
+  }
 
   async function cargar() {
     setLoading(true);
@@ -1153,7 +1173,6 @@ export function PedidosManager({ verMontos }: { verMontos: boolean }) {
   }
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial de datos al montar
     cargar();
   }, []);
 
@@ -1250,6 +1269,9 @@ export function PedidosManager({ verMontos }: { verMontos: boolean }) {
         ))}
       </div>
 
+      {avisoEliminado ? (
+        <p className="mb-3 rounded-lg bg-titos-green-100 px-3 py-2 text-sm text-titos-green-900">{avisoEliminado}</p>
+      ) : null}
       {tab === "segunda-vuelta" ? (
         <SegundaVueltaPanel onArmada={cargar} />
       ) : loading ? (
@@ -1296,6 +1318,17 @@ export function PedidosManager({ verMontos }: { verMontos: boolean }) {
                         <Button variant="ghost" size="sm" onClick={() => setPedidoModal(p)}>
                           {p.estado === "nivelado" ? "Ver / Surtir" : tab === "carga" ? "Cargar" : "Ver detalle"}
                         </Button>
+                        {p.estado === "nivelado" && etapaDe(p) !== "en_ruta" ? (
+                          <button
+                            type="button"
+                            onClick={() => { setErrorEliminar(null); setAEliminar(p); }}
+                            className="inline-flex items-center rounded-lg px-2 text-red-600 hover:bg-red-50"
+                            aria-label={`Eliminar pedido ${p.folio}`}
+                            title="Eliminar pedido"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        ) : null}
                         <Link href={`/matriz/pedidos/folio/${p._id}`} className="inline-flex items-center rounded-lg px-2 text-titos-green-700 hover:bg-titos-green-100" aria-label={`Tarjeta digital de ${p.folio}`} title="Tarjeta digital">
                           <IdCard className="h-4 w-4" aria-hidden="true" />
                         </Link>
@@ -1321,6 +1354,33 @@ export function PedidosManager({ verMontos }: { verMontos: boolean }) {
       ) : null}
 
       {matrizAbierta ? <MatrizPorProducto onClose={() => setMatrizAbierta(false)} /> : null}
+
+      {aEliminar ? (
+        <Modal
+          open
+          onClose={() => (eliminando ? undefined : setAEliminar(null))}
+          title={`Eliminar pedido ${aEliminar.folio}`}
+          icon={Trash2}
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setAEliminar(null)} disabled={eliminando}>Cancelar</Button>
+              <Button variant="danger" onClick={eliminarPedido} disabled={eliminando}>
+                {eliminando ? "Eliminando..." : "Eliminar pedido"}
+              </Button>
+            </>
+          }
+        >
+          <p className="text-sm text-black/70">
+            ¿Eliminar el pedido <strong>{aEliminar.folio}</strong> de <strong>{nombreSucursal(aEliminar)}</strong>? Úsalo cuando la tienda lo cancela.
+          </p>
+          <ul className="mt-2 list-disc pl-5 text-sm text-black/60">
+            <li>Lo que el Nivelador le asignó regresa a la existencia del CEDIS.</li>
+            <li>Se quita de la salida del rol de entregas, si ya estaba programado.</li>
+            <li>Esta acción no se puede deshacer.</li>
+          </ul>
+          {errorEliminar ? <p className="mt-3 text-sm text-red-600">{errorEliminar}</p> : null}
+        </Modal>
+      ) : null}
     </div>
   );
 }
