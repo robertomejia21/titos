@@ -1883,7 +1883,10 @@ export function PuntoVentaForm({ sucursalNombre = "" }: { sucursalNombre?: strin
       setNipReemplazo("");
       setNumeroCaja(n);
       setCajasSucursal((cajas) => [
-        ...cajas.filter((c) => c.numeroCaja !== n).map((c) => ({ ...c, esEstaComputadora: false })),
+        // La caja que era de esta computadora queda libre (el servidor ya la soltó).
+        ...cajas
+          .filter((c) => c.numeroCaja !== n)
+          .map((c) => (c.esEstaComputadora ? { ...c, asignada: false, esEstaComputadora: false } : c)),
         { numeroCaja: n, asignada: true, esEstaComputadora: true },
       ]);
       try {
