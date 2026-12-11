@@ -33,6 +33,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.120.0",
     "@vercel/analytics": "^2.0.1",
+    "@vercel/functions": "^4.0.0",
     "bcryptjs": "^3.0.3",
     "jose": "^6.2.3",
     "jsqr": "^1.4.0",
