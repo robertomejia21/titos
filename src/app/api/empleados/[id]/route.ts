@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
+import { isValidObjectId } from "mongoose";
 import Empleado from "@/models/Empleado";
+import Ruta from "@/models/Ruta";
 import { requireSession, unauthorized, forbidden, notFound } from "@/lib/apiAuth";
 import { normalizarWhatsAppMX } from "@/lib/whatsapp";
 
@@ -35,9 +37,19 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
 
   const { id } = await params;
 
+  if (!isValidObjectId(id)) return notFound("Empleado no encontrado");
+
   await connectDB();
   const empleado = await Empleado.findByIdAndDelete(id);
   if (!empleado) return notFound("Empleado no encontrado");
+
+  // Las rutas no deben quedar con un chofer que ya no existe: quedan sin
+  // asignar para que el CEDIS elija otro. Los pedidos y roles pasados
+  // conservan la referencia como historial.
+  await Promise.all([
+    Ruta.updateMany({ choferResponsableId: id }, { $set: { choferResponsableId: null } }),
+    Ruta.updateMany({ choferSustitutoId: id }, { $set: { choferSustitutoId: null } }),
+  ]);
 
   return NextResponse.json({ ok: true });
 }
