@@ -15,7 +15,9 @@ import { imprimirHTML } from "@/lib/print";
 import { formatFechaLarga, ZONA_HORARIA_DEFAULT } from "@/lib/zonasHorarias";
 import { MOTIVOS_RECHAZO, MOTIVO_RECHAZO_LABEL, type MotivoRechazo } from "@/lib/motivosRechazo";
 import { EvidenciasRecepcion } from "@/components/matriz/EvidenciasRecepcion";
+import { ProveedorCombobox } from "@/components/matriz/ProveedorCombobox";
 import { SkeletonTabla } from "@/components/Skeleton";
+import { normalizar } from "@/lib/buscarProducto";
 type Necesidad = {
   _id: string;
   productoId: string;
@@ -784,6 +786,7 @@ export function OrdenesCompraManager() {
   const [necesidades, setNecesidades] = useState<Necesidad[]>([]);
   const [proveedores, setProveedores] = useState<Proveedor[]>([]);
   const [productos, setProductos] = useState<ProductoOpcion[]>([]);
+  const [productosListos, setProductosListos] = useState(false);
   const [empleados, setEmpleados] = useState<Empleado[]>([]);
   const [ordenes, setOrdenes] = useState<Orden[]>([]);
   const [solicitudes, setSolicitudes] = useState<Solicitud[]>([]);
@@ -800,20 +803,26 @@ export function OrdenesCompraManager() {
   const [generandoOrdenes, setGenerandoOrdenes] = useState(false);
   const [mensajeGenerado, setMensajeGenerado] = useState<string | null>(null);
 
+  // Los costos por proveedor de cada necesidad vienen en la misma respuesta
+  // (antes era una petición por producto). El catálogo completo de productos
+  // solo lo usan los modales y no cambia al generar órdenes: se carga una vez,
+  // sin detener la pantalla.
   async function cargar() {
     setLoading(true);
-    const [necRes, provRes, prodRes, ordRes, solRes, empRes, catRes] = await Promise.all([
-      fetch("/api/necesidades-compra?estado=pendiente"),
+    const [necRes, provRes, ordRes, solRes, empRes, catRes] = await Promise.all([
+      fetch("/api/necesidades-compra?estado=pendiente&conCostos=1"),
       fetch("/api/proveedores"),
-      fetch("/api/productos"),
       fetch("/api/ordenes-compra"),
       fetch("/api/solicitudes-producto"),
       fetch("/api/empleados"),
       fetch("/api/categorias"),
     ]);
-    if (necRes.ok) setNecesidades(await necRes.json());
+    if (necRes.ok) {
+      const data: { necesidades: Necesidad[]; costos: Record<string, CostoProveedor[]> } = await necRes.json();
+      setNecesidades(data.necesidades);
+      setCostosPorProducto(new Map(Object.entries(data.costos)));
+    }
     if (provRes.ok) setProveedores(await provRes.json());
-    if (prodRes.ok) setProductos(await prodRes.json());
     if (ordRes.ok) setOrdenes(await ordRes.json());
     if (solRes.ok) setSolicitudes(await solRes.json());
     if (empRes.ok) setEmpleados(await empRes.json());
@@ -824,29 +833,19 @@ export function OrdenesCompraManager() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial de datos al montar
     cargar();
-  }, []);
-
-  // Trae los costos por proveedor de cada producto en "por ordenar" (una vez
-  // por producto, se cachean) para sugerir el proveedor más barato por fila.
-  useEffect(() => {
-    const idsFaltantes = [...new Set(necesidades.map((n) => n.productoId))].filter(
-      (id) => !costosPorProducto.has(id)
-    );
-    if (idsFaltantes.length === 0) return;
-
-    let cancelado = false;
-    Promise.all(idsFaltantes.map((id) => cargarCostosProveedor(id).then((c) => [id, c] as const))).then((pares) => {
-      if (cancelado) return;
-      setCostosPorProducto((prev) => {
-        const next = new Map(prev);
-        for (const [id, c] of pares) next.set(id, c);
-        return next;
-      });
-    });
+    let vigente = true;
+    fetch("/api/productos")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d: ProductoOpcion[]) => {
+        if (!vigente) return;
+        setProductos(d);
+        setProductosListos(true);
+      })
+      .catch(() => {});
     return () => {
-      cancelado = true;
+      vigente = false;
     };
-  }, [necesidades, costosPorProducto]);
+  }, []);
 
   function costosDe(productoId: string): CostoProveedor[] {
     return costosPorProducto.get(productoId) ?? [];
@@ -879,6 +878,26 @@ export function OrdenesCompraManager() {
       next.set(necesidadId, { ...next.get(necesidadId), ...patch });
       return next;
     });
+  }
+
+  /**
+   * Elige proveedor para el renglón y lo guarda como el recomendado del
+   * producto, para que la próxima vez ya aparezca sugerido.
+   */
+  async function elegirProveedor(necesidad: Necesidad, proveedorId: string) {
+    actualizarSeleccion(necesidad._id, { proveedorId });
+    if (!proveedorId) return;
+    const res = await fetch(`/api/productos/${necesidad.productoId}/proveedores/principal`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ proveedorId }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      setError(`No se pudo guardar el proveedor recomendado de ${necesidad.nombreProducto}; la orden sí lo toma.`);
+      return;
+    }
+    const costos = await cargarCostosProveedor(necesidad.productoId);
+    setCostosPorProducto((prev) => new Map(prev).set(necesidad.productoId, costos));
   }
 
   async function generarOrdenes() {
@@ -966,6 +985,21 @@ export function OrdenesCompraManager() {
   );
   const { pagina: paginaOrdenes, paginacion: paginacionOrdenes } = usePaginacion(ordenesOrdenadas);
 
+  // Con cientos de necesidades, pintar todas (cada una con su lista de
+  // proveedores) era lo que trababa la pestaña. Se pagina y se puede buscar;
+  // "Generar órdenes" sigue tomando TODAS las marcadas, no solo la página.
+  const [busquedaNecesidad, setBusquedaNecesidad] = useState("");
+  const necesidadesFiltradas = useMemo(() => {
+    const q = normalizar(busquedaNecesidad.trim());
+    return q ? necesidades.filter((n) => normalizar(n.nombreProducto).includes(q)) : necesidades;
+  }, [necesidades, busquedaNecesidad]);
+  const { pagina: paginaNecesidades, paginacion: paginacionNecesidades } = usePaginacion(
+    necesidadesFiltradas,
+    busquedaNecesidad,
+    50
+  );
+  const marcadas = necesidades.filter((n) => incluida(n)).length;
+
   const solicitudesPendientes = solicitudes.filter((s) => s.estado === "pendiente");
 
   return (
@@ -995,9 +1029,21 @@ export function OrdenesCompraManager() {
 
           <Card>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-semibold text-titos-green-900">Necesidades pendientes ({necesidades.length})</h2>
+              <div>
+                <h2 className="font-semibold text-titos-green-900">Necesidades pendientes ({necesidades.length})</h2>
+                {necesidades.length > 0 ? (
+                  <p className="text-xs text-black/50">
+                    {marcadas} de {necesidades.length} marcadas para generar órdenes
+                  </p>
+                ) : null}
+              </div>
               <div className="flex flex-wrap gap-2">
-                <Button variant="secondary" onClick={() => setManualModalAbierto(true)}>
+                <Button
+                  variant="secondary"
+                  onClick={() => setManualModalAbierto(true)}
+                  disabled={!productosListos}
+                  title={productosListos ? undefined : "Cargando catálogo de productos…"}
+                >
                   Agregar producto manualmente
                 </Button>
                 <Button onClick={generarOrdenes} disabled={generandoOrdenes || necesidades.length === 0}>
@@ -1008,7 +1054,17 @@ export function OrdenesCompraManager() {
             {necesidades.length === 0 ? (
               <EmptyState message="No hay necesidades de compra pendientes por asignar a un proveedor." />
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              <Input
+                type="search"
+                placeholder="Buscar producto…"
+                value={busquedaNecesidad}
+                onChange={(e) => setBusquedaNecesidad(e.target.value)}
+                className="mb-3 max-w-sm"
+              />
+              {/* En pantallas anchas sin scroll propio: si no, la lista del
+                  buscador de proveedor queda recortada en los últimos renglones. */}
+              <div className="overflow-x-auto md:overflow-visible">
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-black/10 text-black/50">
@@ -1020,7 +1076,7 @@ export function OrdenesCompraManager() {
                     </tr>
                   </thead>
                   <tbody>
-                    {necesidades.map((n) => {
+                    {paginaNecesidades.map((n) => {
                       const costos = costosDe(n.productoId);
                       const proveedorActual = proveedorSeleccionado(n);
                       return (
@@ -1035,25 +1091,12 @@ export function OrdenesCompraManager() {
                           <td className="max-w-[16rem] truncate px-2 py-1.5 font-medium" title={n.nombreProducto}>{n.nombreProducto}</td>
                           <td className="whitespace-nowrap px-2 py-1.5 text-black/60">{MOTIVO_LABEL[n.motivo]}</td>
                           <td className="px-2 py-1.5">
-                            <Select
+                            <ProveedorCombobox
+                              ligados={costos}
+                              proveedores={proveedores}
                               value={proveedorActual}
-                              onChange={(e) => actualizarSeleccion(n._id, { proveedorId: e.target.value })}
-                              className="min-w-48"
-                            >
-                              <option value="">Sin proveedor asignado</option>
-                              {costos.length > 0
-                                ? costos.map((c) => (
-                                    <option key={c.proveedorId} value={c.proveedorId}>
-                                      {c.nombre} — {formatMoney(c.costoUnitario)}
-                                      {c.esPrincipal ? " (principal)" : ""}
-                                    </option>
-                                  ))
-                                : proveedores.map((p) => (
-                                    <option key={p._id} value={p._id}>
-                                      {p.nombre}
-                                    </option>
-                                  ))}
-                            </Select>
+                              onChange={(proveedorId) => elegirProveedor(n, proveedorId)}
+                            />
                           </td>
                           <td className="px-2 py-1.5">
                             <Input
@@ -1069,7 +1112,12 @@ export function OrdenesCompraManager() {
                     })}
                   </tbody>
                 </table>
+                {necesidadesFiltradas.length === 0 ? (
+                  <p className="py-6 text-center text-sm text-black/50">Ningún producto coincide con la búsqueda.</p>
+                ) : null}
               </div>
+              <Pagination {...paginacionNecesidades} />
+              </>
             )}
           </Card>
         </div>
@@ -1104,7 +1152,13 @@ export function OrdenesCompraManager() {
                       <td className="whitespace-nowrap px-2 py-1.5 text-black/40">{fechaRelevante(o)}</td>
                       <td className="whitespace-nowrap px-2 py-1.5 text-right">
                         <div className="inline-flex gap-1">
-                          <Button variant="ghost" size="sm" onClick={() => setOrdenModal(o)}>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setOrdenModal(o)}
+                            disabled={!productosListos}
+                            title={productosListos ? undefined : "Cargando catálogo de productos…"}
+                          >
                             Ver / Editar
                           </Button>
                         </div>
