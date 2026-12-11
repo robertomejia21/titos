@@ -126,6 +126,7 @@ const MATRIZ_NAV: NavCategory[] = [
     icon: Settings,
     items: [
       { href: "/matriz/configuracion", label: "Configuración", icon: Settings },
+      { href: "/matriz/tutoriales", label: "Tutoriales", icon: CirclePlay },
       { href: "/matriz/equipos-caja", label: "Equipos de caja", icon: Wrench },
       { href: "/matriz/usuarios", label: "Usuarios y roles", icon: UserCog },
       { href: "/matriz/whatsapp", label: "Monitor WhatsApp", icon: MessageCircle },

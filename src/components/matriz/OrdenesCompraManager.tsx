@@ -16,6 +16,7 @@ import { formatFechaLarga, ZONA_HORARIA_DEFAULT } from "@/lib/zonasHorarias";
 import { MOTIVOS_RECHAZO, MOTIVO_RECHAZO_LABEL, type MotivoRechazo } from "@/lib/motivosRechazo";
 import { EvidenciasRecepcion } from "@/components/matriz/EvidenciasRecepcion";
 import { ProveedorCombobox } from "@/components/matriz/ProveedorCombobox";
+import { FiltroMultiple, type OpcionFiltro } from "@/components/FiltroMultiple";
 import { SkeletonTabla } from "@/components/Skeleton";
 import { normalizar } from "@/lib/buscarProducto";
 type Necesidad = {
@@ -31,7 +32,7 @@ type Categoria = { _id: string; nombre: string };
 
 type Empleado = { _id: string; nombre: string; puesto: string; whatsapp: string };
 
-type ProductoOpcion = { _id: string; sku: string; nombre: string; unidad: "pieza" | "kg"; precioCompra: number; fiscal?: FiscalProducto; existenciaMatriz?: number; stockMaximo?: number };
+type ProductoOpcion = { _id: string; sku: string; nombre: string; unidad: "pieza" | "kg"; precioCompra: number; fiscal?: FiscalProducto; existenciaMatriz?: number; stockMaximo?: number; linea?: string; categoria?: string };
 
 type CostoProveedor = { proveedorId: string; nombre: string; costoUnitario: number; esPrincipal: boolean };
 
@@ -760,6 +761,17 @@ const TABS = [
   { value: "solicitudes", label: "Solicitudes de producto nuevo" },
 ] as const;
 
+const SIN_LINEA = "Sin línea";
+const SIN_CATEGORIA = "Sin categoría";
+const SIN_CLASIFICAR = { linea: SIN_LINEA, categoria: SIN_CATEGORIA };
+
+/** Valores únicos con cuántas necesidades tiene cada uno, en orden alfabético. */
+function contarOpciones(valores: string[]): OpcionFiltro[] {
+  const cuentas = new Map<string, number>();
+  for (const v of valores) cuentas.set(v, (cuentas.get(v) ?? 0) + 1);
+  return [...cuentas].map(([valor, cuenta]) => ({ valor, cuenta })).sort((a, b) => a.valor.localeCompare(b.valor, "es"));
+}
+
 export function OrdenesCompraManager() {
   const searchParams = useSearchParams();
   const tabInicial = TABS.find((t) => t.value === searchParams.get("tab"))?.value ?? "por-ordenar";
@@ -916,7 +928,9 @@ export function OrdenesCompraManager() {
     setError(null);
     setMensajeGenerado(null);
 
-    const items = necesidades
+    // Solo lo que se ve con los filtros activos (búsqueda, línea, categoría) y
+    // está marcado: así se puede armar el pedido de una marca a la vez.
+    const items = necesidadesFiltradas
       .filter((n) => incluida(n))
       .map((n) => ({
         proveedorId: proveedorSeleccionado(n),
@@ -997,20 +1011,45 @@ export function OrdenesCompraManager() {
   );
   const { pagina: paginaOrdenes, paginacion: paginacionOrdenes } = usePaginacion(ordenesOrdenadas);
 
-  // Con cientos de necesidades, pintar todas (cada una con su lista de
-  // proveedores) era lo que trababa la pestaña. Se pagina y se puede buscar;
-  // "Generar órdenes" sigue tomando TODAS las marcadas, no solo la página.
+  // Con miles de necesidades, pintar todas (cada una con su lista de
+  // proveedores) era lo que trababa la pestaña. Se pagina y se filtra por
+  // búsqueda, línea (marca) y categoría. "Generar órdenes" toma todas las
+  // marcadas que pasan los filtros, no solo la página visible.
   const [busquedaNecesidad, setBusquedaNecesidad] = useState("");
-  const necesidadesFiltradas = useMemo(() => {
-    const q = normalizar(busquedaNecesidad.trim());
-    return q ? necesidades.filter((n) => normalizar(n.nombreProducto).includes(q)) : necesidades;
-  }, [necesidades, busquedaNecesidad]);
+  const [lineasSel, setLineasSel] = useState<Set<string>>(new Set());
+  const [categoriasSel, setCategoriasSel] = useState<Set<string>>(new Set());
+  const clasificacionPorProducto = useMemo(
+    () =>
+      new Map(
+        productos.map((p) => [p._id, { linea: p.linea?.trim() || SIN_LINEA, categoria: p.categoria?.trim() || SIN_CATEGORIA }])
+      ),
+    [productos]
+  );
+  // Las opciones de cada filtro cuentan lo que queda con el OTRO filtro puesto,
+  // para no ofrecer combinaciones vacías.
+  const opcionesLinea = useMemo(
+    () => contarOpciones(necesidades.filter((n) => !categoriasSel.size || categoriasSel.has((clasificacionPorProducto.get(n.productoId) ?? SIN_CLASIFICAR).categoria)).map((n) => (clasificacionPorProducto.get(n.productoId) ?? SIN_CLASIFICAR).linea)),
+    [necesidades, categoriasSel, clasificacionPorProducto]
+  );
+  const opcionesCategoria = useMemo(
+    () => contarOpciones(necesidades.filter((n) => !lineasSel.size || lineasSel.has((clasificacionPorProducto.get(n.productoId) ?? SIN_CLASIFICAR).linea)).map((n) => (clasificacionPorProducto.get(n.productoId) ?? SIN_CLASIFICAR).categoria)),
+    [necesidades, lineasSel, clasificacionPorProducto]
+  );
+  // Sin useMemo a mano: el React Compiler ya memoriza este cálculo.
+  const qNecesidad = normalizar(busquedaNecesidad.trim());
+  const necesidadesFiltradas = necesidades.filter((n) => {
+    if (qNecesidad && !normalizar(n.nombreProducto).includes(qNecesidad)) return false;
+    if (!lineasSel.size && !categoriasSel.size) return true;
+    const c = clasificacionPorProducto.get(n.productoId) ?? SIN_CLASIFICAR;
+    return (!lineasSel.size || lineasSel.has(c.linea)) && (!categoriasSel.size || categoriasSel.has(c.categoria));
+  });
   const { pagina: paginaNecesidades, paginacion: paginacionNecesidades } = usePaginacion(
     necesidadesFiltradas,
-    busquedaNecesidad,
+    `${busquedaNecesidad}|${[...lineasSel].join(",")}|${[...categoriasSel].join(",")}`,
     50
   );
-  const marcadas = necesidades.filter((n) => incluida(n)).length;
+  const hayFiltro = !!busquedaNecesidad.trim() || lineasSel.size > 0 || categoriasSel.size > 0;
+  const marcadas = necesidadesFiltradas.filter((n) => incluida(n)).length;
 
   const solicitudesPendientes = solicitudes.filter((s) => s.estado === "pendiente");
 
@@ -1046,7 +1085,9 @@ export function OrdenesCompraManager() {
                 <h2 className="font-semibold text-titos-green-900">Necesidades pendientes ({necesidades.length})</h2>
                 {necesidades.length > 0 ? (
                   <p className="text-xs text-black/50">
-                    {marcadas} de {necesidades.length} marcadas para generar órdenes
+                    {hayFiltro
+                      ? `${necesidadesFiltradas.length} con los filtros · ${marcadas} marcadas para generar órdenes`
+                      : `${marcadas} de ${necesidades.length} marcadas para generar órdenes`}
                     {costosListos ? "" : " · cargando proveedores sugeridos…"}
                   </p>
                 ) : null}
@@ -1062,10 +1103,10 @@ export function OrdenesCompraManager() {
                 </Button>
                 <Button
                   onClick={generarOrdenes}
-                  disabled={generandoOrdenes || necesidades.length === 0 || !costosListos}
+                  disabled={generandoOrdenes || marcadas === 0 || !costosListos}
                   title={costosListos ? undefined : "Cargando proveedores sugeridos…"}
                 >
-                  {generandoOrdenes ? "Generando..." : "Generar órdenes de compra"}
+                  {generandoOrdenes ? "Generando..." : `Generar órdenes de compra${hayFiltro ? ` (${marcadas})` : ""}`}
                 </Button>
               </div>
             </div>
@@ -1073,13 +1114,44 @@ export function OrdenesCompraManager() {
               <EmptyState message="No hay necesidades de compra pendientes por asignar a un proveedor." />
             ) : (
               <>
-              <Input
-                type="search"
-                placeholder="Buscar producto…"
-                value={busquedaNecesidad}
-                onChange={(e) => setBusquedaNecesidad(e.target.value)}
-                className="mb-3 max-w-sm"
-              />
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                <Input
+                  type="search"
+                  placeholder="Buscar producto…"
+                  value={busquedaNecesidad}
+                  onChange={(e) => setBusquedaNecesidad(e.target.value)}
+                  className="max-w-sm"
+                />
+                <FiltroMultiple
+                  etiqueta="Línea"
+                  opciones={opcionesLinea}
+                  seleccion={lineasSel}
+                  onChange={setLineasSel}
+                  disabled={!productosListos}
+                  textoDeshabilitado="Cargando catálogo de productos…"
+                />
+                <FiltroMultiple
+                  etiqueta="Categoría"
+                  opciones={opcionesCategoria}
+                  seleccion={categoriasSel}
+                  onChange={setCategoriasSel}
+                  disabled={!productosListos}
+                  textoDeshabilitado="Cargando catálogo de productos…"
+                />
+                {hayFiltro ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBusquedaNecesidad("");
+                      setLineasSel(new Set());
+                      setCategoriasSel(new Set());
+                    }}
+                    className="text-sm font-semibold text-black/50 hover:underline"
+                  >
+                    Quitar filtros
+                  </button>
+                ) : null}
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
