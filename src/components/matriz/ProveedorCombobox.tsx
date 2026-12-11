@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Input, formatMoney } from "@/components/ui";
 import { normalizar } from "@/lib/buscarProducto";
 
@@ -41,11 +41,33 @@ export function ProveedorCombobox({
   const [open, setOpen] = useState(false);
   const [activo, setActivo] = useState(-1);
   const listaRef = useRef<HTMLDivElement | null>(null);
+  const cajaRef = useRef<HTMLDivElement | null>(null);
   const blurTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // La lista va en posición fija respecto a la pantalla: dentro de un modal o
+  // de una tabla con scroll propio, una lista "absolute" queda recortada.
+  const [posicion, setPosicion] = useState<{ top: number; left: number; width: number; arriba: boolean } | null>(null);
 
   useEffect(() => () => {
     if (blurTimeout.current) clearTimeout(blurTimeout.current);
   }, []);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    function medir() {
+      const r = cajaRef.current?.getBoundingClientRect();
+      if (!r) return;
+      // Si no cabe abajo (últimos renglones, parte baja del modal), se abre hacia arriba.
+      const arriba = window.innerHeight - r.bottom < 300 && r.top > window.innerHeight - r.bottom;
+      setPosicion({ top: arriba ? r.top - 4 : r.bottom + 4, left: r.left, width: r.width, arriba });
+    }
+    medir();
+    window.addEventListener("scroll", medir, true);
+    window.addEventListener("resize", medir);
+    return () => {
+      window.removeEventListener("scroll", medir, true);
+      window.removeEventListener("resize", medir);
+    };
+  }, [open]);
 
   const resultados = useMemo(() => {
     const q = normalizar(query);
@@ -91,7 +113,7 @@ export function ProveedorCombobox({
     : "";
 
   return (
-    <div className="relative min-w-56">
+    <div ref={cajaRef} className="relative min-w-56">
       <Input
         value={open ? query : etiqueta}
         placeholder={open ? etiqueta || "Escribe el proveedor…" : "Sin proveedor asignado"}
@@ -116,10 +138,16 @@ export function ProveedorCombobox({
         autoComplete="off"
         title={etiqueta || undefined}
       />
-      {open ? (
+      {open && posicion ? (
         <div
           ref={listaRef}
-          className="absolute z-20 mt-1 max-h-72 w-full min-w-72 overflow-y-auto rounded-lg border border-black/10 bg-white shadow-lg"
+          style={{
+            position: "fixed",
+            left: posicion.left,
+            width: Math.max(posicion.width, 288),
+            ...(posicion.arriba ? { bottom: window.innerHeight - posicion.top } : { top: posicion.top }),
+          }}
+          className="z-[60] max-h-72 overflow-y-auto rounded-lg border border-black/10 bg-white shadow-lg"
         >
           {resultados.length === 0 ? (
             <p className="p-3 text-sm text-black/40">Ningún proveedor coincide</p>

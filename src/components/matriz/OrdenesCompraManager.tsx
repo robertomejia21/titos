@@ -223,21 +223,7 @@ function AgregarManualModal({
           <Input type="number" min="1" value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
         </FormField>
         <FormField label="Proveedor">
-          <Select value={proveedorId} onChange={(e) => setProveedorId(e.target.value)}>
-            <option value="">Selecciona...</option>
-            {costos.length > 0
-              ? costos.map((c) => (
-                  <option key={c.proveedorId} value={c.proveedorId}>
-                    {c.nombre} — {formatMoney(c.costoUnitario)}
-                    {c.esPrincipal ? " (principal)" : ""}
-                  </option>
-                ))
-              : proveedores.map((p) => (
-                  <option key={p._id} value={p._id}>
-                    {p.nombre}
-                  </option>
-                ))}
-          </Select>
+          <ProveedorCombobox ligados={costos} proveedores={proveedores} value={proveedorId} onChange={setProveedorId} />
         </FormField>
       </div>
       <div className="mt-5 flex justify-end">
@@ -787,6 +773,8 @@ export function OrdenesCompraManager() {
   const [proveedores, setProveedores] = useState<Proveedor[]>([]);
   const [productos, setProductos] = useState<ProductoOpcion[]>([]);
   const [productosListos, setProductosListos] = useState(false);
+  const [costosListos, setCostosListos] = useState(false);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [empleados, setEmpleados] = useState<Empleado[]>([]);
   const [ordenes, setOrdenes] = useState<Orden[]>([]);
   const [solicitudes, setSolicitudes] = useState<Solicitud[]>([]);
@@ -809,25 +797,49 @@ export function OrdenesCompraManager() {
   // sin detener la pantalla.
   async function cargar() {
     setLoading(true);
+    setErrorCarga(null);
     const [necRes, provRes, ordRes, solRes, empRes, catRes] = await Promise.all([
-      fetch("/api/necesidades-compra?estado=pendiente&conCostos=1"),
-      fetch("/api/proveedores"),
-      fetch("/api/ordenes-compra"),
-      fetch("/api/solicitudes-producto"),
-      fetch("/api/empleados"),
-      fetch("/api/categorias"),
+      fetch("/api/necesidades-compra?estado=pendiente").catch(() => null),
+      fetch("/api/proveedores").catch(() => null),
+      fetch("/api/ordenes-compra").catch(() => null),
+      fetch("/api/solicitudes-producto").catch(() => null),
+      fetch("/api/empleados").catch(() => null),
+      fetch("/api/categorias").catch(() => null),
     ]);
-    if (necRes.ok) {
-      const data: { necesidades: Necesidad[]; costos: Record<string, CostoProveedor[]> } = await necRes.json();
-      setNecesidades(data.necesidades);
-      setCostosPorProducto(new Map(Object.entries(data.costos)));
-    }
-    if (provRes.ok) setProveedores(await provRes.json());
-    if (ordRes.ok) setOrdenes(await ordRes.json());
-    if (solRes.ok) setSolicitudes(await solRes.json());
-    if (empRes.ok) setEmpleados(await empRes.json());
-    if (catRes.ok) setCategorias(await catRes.json());
+    // Sin la lista de necesidades no se puede decir "no hay pendientes": se avisa.
+    if (necRes?.ok) setNecesidades(await necRes.json());
+    else setErrorCarga("No se pudieron cargar las necesidades pendientes. Recarga la página para intentarlo de nuevo.");
+    const listaProveedores: Proveedor[] = provRes?.ok ? await provRes.json() : proveedores;
+    setProveedores(listaProveedores);
+    if (ordRes?.ok) setOrdenes(await ordRes.json());
+    if (solRes?.ok) setSolicitudes(await solRes.json());
+    if (empRes?.ok) setEmpleados(await empRes.json());
+    if (catRes?.ok) setCategorias(await catRes.json());
     setLoading(false);
+    cargarCostos(listaProveedores);
+  }
+
+  // Los costos por proveedor (para sugerir proveedor) llegan después y no
+  // detienen la tabla; el nombre del proveedor se toma del catálogo.
+  async function cargarCostos(listaProveedores: Proveedor[]) {
+    setCostosListos(false);
+    const res = await fetch("/api/necesidades-compra/costos").catch(() => null);
+    if (!res?.ok) {
+      setCostosListos(true);
+      setErrorCarga("No se pudieron cargar los costos por proveedor; puedes elegir el proveedor a mano.");
+      return;
+    }
+    const crudo: Record<string, [string, number, boolean][]> = await res.json();
+    const nombres = new Map(listaProveedores.map((p) => [p._id, p.nombre]));
+    const mapa = new Map<string, CostoProveedor[]>();
+    for (const [productoId, lista] of Object.entries(crudo)) {
+      const conNombre = lista
+        .filter(([proveedorId]) => nombres.has(proveedorId))
+        .map(([proveedorId, costoUnitario, esPrincipal]) => ({ proveedorId, nombre: nombres.get(proveedorId)!, costoUnitario, esPrincipal }));
+      if (conNombre.length) mapa.set(productoId, conNombre);
+    }
+    setCostosPorProducto(mapa);
+    setCostosListos(true);
   }
 
   useEffect(() => {
@@ -1024,6 +1036,7 @@ export function OrdenesCompraManager() {
         <SkeletonTabla />
       ) : tab === "por-ordenar" ? (
         <div className="space-y-6">
+          {errorCarga ? <p role="alert" className="text-sm text-red-600">{errorCarga}</p> : null}
           {error ? <p className="text-sm text-red-600">{error}</p> : null}
           {mensajeGenerado ? <p className="text-sm text-titos-green-700">{mensajeGenerado}</p> : null}
 
@@ -1034,6 +1047,7 @@ export function OrdenesCompraManager() {
                 {necesidades.length > 0 ? (
                   <p className="text-xs text-black/50">
                     {marcadas} de {necesidades.length} marcadas para generar órdenes
+                    {costosListos ? "" : " · cargando proveedores sugeridos…"}
                   </p>
                 ) : null}
               </div>
@@ -1046,7 +1060,11 @@ export function OrdenesCompraManager() {
                 >
                   Agregar producto manualmente
                 </Button>
-                <Button onClick={generarOrdenes} disabled={generandoOrdenes || necesidades.length === 0}>
+                <Button
+                  onClick={generarOrdenes}
+                  disabled={generandoOrdenes || necesidades.length === 0 || !costosListos}
+                  title={costosListos ? undefined : "Cargando proveedores sugeridos…"}
+                >
                   {generandoOrdenes ? "Generando..." : "Generar órdenes de compra"}
                 </Button>
               </div>
@@ -1062,9 +1080,7 @@ export function OrdenesCompraManager() {
                 onChange={(e) => setBusquedaNecesidad(e.target.value)}
                 className="mb-3 max-w-sm"
               />
-              {/* En pantallas anchas sin scroll propio: si no, la lista del
-                  buscador de proveedor queda recortada en los últimos renglones. */}
-              <div className="overflow-x-auto md:overflow-visible">
+              <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-black/10 text-black/50">
