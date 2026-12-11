@@ -122,6 +122,7 @@ export const PERMISO_POR_RUTA: Record<string, string> = {
   "/matriz/vales": "catalogos.administrar",
   "/matriz/lineas": "catalogos.administrar",
   "/matriz/categorias": "catalogos.administrar",
+  "/matriz/tutoriales": "catalogos.administrar",
   "/matriz/ordenes-compra": "compras.administrar",
   "/matriz/inventario": "inventario.administrar",
   "/matriz/pedidos": "pedidos.surtir",

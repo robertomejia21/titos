@@ -277,37 +277,9 @@
     </dialog>
 
     <script>
-      /*
-       * ── AQUÍ SE AGREGAN LOS TUTORIALES ─────────────────────────────────────
-       *
-       * Copia un bloque, llénalo y guárdalo. Se muestran en el orden en que están,
-       * agrupados por módulo.
-       *
-       *   modulo       Sección donde aparece (ej. "Punto de venta", "Cortes").
-       *   titulo       Título del video.
-       *   descripcion  Qué se aprende en el video. Puede tener varias líneas.
-       *   video        Liga del video. Se reproduce aquí mismo si es de YouTube,
-       *                Vimeo, Google Drive o Loom, o un archivo .mp4 en
-       *                /presentacion/videos/. Cualquier otra liga se abre aparte.
-       *   duracion     (opcional) Ej. "3:20".
-       *   para         (opcional) Quién debe verlo. Ej. "Cajeros".
-       *   pasos        (opcional) Lista corta de pasos que se ven en el video.
-       *   miniatura    (opcional) Imagen de portada. En YouTube se toma sola.
-       *
-       * Ejemplo:
-       *
-       *   {
-       *     modulo: "Punto de venta",
-       *     titulo: "Cómo hacer una venta",
-       *     descripcion: "Buscar productos por SKU o nombre, pesar en báscula y cobrar.",
-       *     video: "https://www.youtube.com/watch?v=XXXXXXXXXXX",
-       *     duracion: "4:10",
-       *     para: "Cajeros",
-       *     pasos: ["Escanea o escribe el SKU", "Revisa el total", "Cobra en efectivo o tarjeta"],
-       *   },
-       */
-      const TUTORIALES = [
-      ];
+      // Los tutoriales se administran en el sistema: Configuraciones → Tutoriales
+      // (/matriz/tutoriales). Aquí solo se leen de /api/tutoriales.
+      let TUTORIALES = [];
 
       // ── Liga → reproductor incrustado ─────────────────────────────────────
       function incrustar(url) {
@@ -352,7 +324,7 @@
         return n;
       };
 
-      const modulos = [...new Set(TUTORIALES.map((t) => t.modulo || "General"))];
+      let modulos = [];
       let moduloActivo = "Todos";
 
       function pintarModulos() {
@@ -397,6 +369,16 @@
 
         const listado = $("listado");
         listado.replaceChildren();
+        if (estadoCarga !== "listo") {
+          const avisos = {
+            cargando: ["Cargando tutoriales…", ""],
+            "sin-sesion": ["Inicia sesión para ver los tutoriales", "Entra al sistema y vuelve a abrir Tutoriales desde el menú."],
+            error: ["No se pudieron cargar los tutoriales", "Revisa tu conexión y recarga la página."],
+          };
+          const [titulo, detalle] = avisos[estadoCarga];
+          listado.append(el("div", { className: "vacio" }, el("strong", { textContent: titulo }), detalle));
+          return;
+        }
         if (visibles.length === 0) {
           listado.append(
             TUTORIALES.length === 0
@@ -442,8 +424,23 @@
       $("cerrar").onclick = () => $("reproductor").close();
       $("buscador").addEventListener("input", pintar);
 
-      pintarModulos();
+      let estadoCarga = "cargando";
+
+      async function cargar() {
+        try {
+          const res = await fetch("/api/tutoriales", { credentials: "same-origin" });
+          if (res.status === 401) { estadoCarga = "sin-sesion"; return; }
+          if (!res.ok) throw new Error(String(res.status));
+          TUTORIALES = await res.json();
+          modulos = [...new Set(TUTORIALES.map((t) => t.modulo || "General"))];
+          estadoCarga = "listo";
+        } catch {
+          estadoCarga = "error";
+        }
+      }
+
       pintar();
+      cargar().then(() => { pintarModulos(); pintar(); });
     </script>
   </body>
 </html>

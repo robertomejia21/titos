@@ -11,6 +11,8 @@ export function accesoApiPuesto(s: SessionPayload, pathname: string, method: str
   const recurso = parte[1];
   if (recurso === "auth") return true;
   if (recurso === "busqueda") return get;
+  // Los tutoriales los ve cualquier puesto; editarlos es de quien administra catálogos.
+  if (recurso === "tutoriales") return get || tiene("catalogos.administrar");
   if (recurso === "usuarios" || recurso === "roles" || recurso === "departamentos") return tiene("usuarios.administrar");
   if (recurso === "configuracion") return tiene("configuracion.editar") || (get && tiene("pos.vender"));
   if (recurso === "equipos-caja") return tiene("configuracion.editar") || (get && tiene("pos.vender"));
