@@ -259,6 +259,9 @@ export function PersonalManager() {
   const [empleadoModal, setEmpleadoModal] = useState<Empleado | null>(null);
   const [busqueda, setBusqueda] = useState("");
   const [creando, setCreando] = useState(false);
+  const [porEliminar, setPorEliminar] = useState<Empleado | null>(null);
+  const [eliminando, setEliminando] = useState(false);
+  const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
 
   async function cargar() {
     setLoading(true);
@@ -296,6 +299,21 @@ export function PersonalManager() {
       body: JSON.stringify({ activo: !empleado.activo }),
     });
     if (res.ok) cargar();
+  }
+
+  async function eliminar() {
+    if (!porEliminar) return;
+    setErrorEliminar(null);
+    setEliminando(true);
+    const res = await fetch(`/api/empleados/${porEliminar._id}`, { method: "DELETE" }).catch(() => null);
+    setEliminando(false);
+    if (!res?.ok) {
+      const data = await res?.json().catch(() => ({}));
+      setErrorEliminar(data?.error || "No se pudo eliminar al empleado");
+      return;
+    }
+    setPorEliminar(null);
+    cargar();
   }
 
   return (
@@ -349,6 +367,17 @@ export function PersonalManager() {
                         <Button size="sm" variant="ghost" onClick={() => alternarActivo(e)}>
                           {e.activo ? "Desactivar" : "Activar"}
                         </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-red-600 hover:bg-red-50"
+                          onClick={() => {
+                            setErrorEliminar(null);
+                            setPorEliminar(e);
+                          }}
+                        >
+                          Eliminar
+                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -370,6 +399,35 @@ export function PersonalManager() {
             cargar();
           }}
         />
+      ) : null}
+
+      {porEliminar ? (
+        <Modal
+          open
+          onClose={() => setPorEliminar(null)}
+          title="Eliminar empleado"
+          icon={Users}
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setPorEliminar(null)}>
+                Cancelar
+              </Button>
+              <Button variant="danger" onClick={eliminar} disabled={eliminando}>
+                {eliminando ? "Eliminando..." : "Sí, eliminar"}
+              </Button>
+            </>
+          }
+        >
+          <p className="text-sm text-black/70">
+            ¿Eliminar a <strong>{porEliminar.nombre}</strong> ({porEliminar.puesto || "sin puesto"})? Ya no aparecerá para
+            asignarlo a pedidos ni rutas, y si era chofer de alguna ruta, la ruta queda sin chofer asignado. Los pedidos
+            que ya repartió o surtió se conservan.
+          </p>
+          <p className="mt-2 text-xs text-black/50">
+            Si solo dejó de trabajar por un tiempo, usa <strong>Desactivar</strong>: se puede volver a activar.
+          </p>
+          {errorEliminar ? <p className="mt-3 text-sm text-red-600">{errorEliminar}</p> : null}
+        </Modal>
       ) : null}
 
       {empleadoModal ? (
