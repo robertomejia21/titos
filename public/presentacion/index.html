@@ -4,8 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>DaVinci · Avances Mercados Titos</title>
-    <link rel="icon" href="img/logo-davinci.png" />
+    <title>Tutoriales · Mercados Titos</title>
     <style>
       :root {
         --naranja: #f58634;
@@ -41,44 +40,26 @@
       .portada {
         position: relative;
         overflow: hidden;
-        padding: 78px 32px 66px;
+        padding: 64px 32px 56px;
         background: var(--carbon);
         color: #fff;
         text-align: center;
       }
-      .portada::before,
-      .portada::after {
+      .portada::before {
         content: "";
         position: absolute;
-        border-radius: 50%;
-        pointer-events: none;
-      }
-      .portada::before {
         width: 460px; height: 460px;
         top: -230px; right: -140px;
+        border-radius: 50%;
         background: radial-gradient(circle, rgba(245, 134, 52, 0.42), transparent 68%);
-      }
-      .portada::after {
-        width: 380px; height: 380px;
-        bottom: -210px; left: -120px;
-        background: radial-gradient(circle, rgba(245, 134, 52, 0.26), transparent 68%);
+        pointer-events: none;
       }
       .portada > * { position: relative; z-index: 1; }
-      .portada .escudo {
-        display: inline-grid;
-        place-items: center;
-        width: 92px; height: 92px;
-        border-radius: 26px;
-        background: #fff;
-        box-shadow: var(--sombra);
-        margin-bottom: 24px;
-      }
-      .portada .escudo img { width: 58px; height: auto; display: block; }
-      .portada h1 { font-size: clamp(30px, 4.8vw, 48px); font-weight: 800; }
+      .portada h1 { font-size: clamp(28px, 4.4vw, 44px); font-weight: 800; }
       .portada h1 em { font-style: normal; color: var(--naranja-claro); }
       .portada p {
         max-width: 620px;
-        margin: 18px auto 0;
+        margin: 16px auto 0;
         font-size: 17px;
         color: rgba(255, 255, 255, 0.76);
       }
@@ -93,104 +74,157 @@
         font-weight: 700;
         letter-spacing: 0.1em;
         text-transform: uppercase;
-        margin-bottom: 22px;
+        margin-bottom: 20px;
       }
 
-      /* ── Listado de semanas ─────────────────────────────────────────── */
-      .contenido { flex: 1; padding: 62px 32px 78px; max-width: 1080px; margin: 0 auto; width: 100%; }
-      .titulo-listado {
+      /* ── Filtros ────────────────────────────────────────────────────── */
+      .contenido { flex: 1; padding: 40px 32px 72px; max-width: 1140px; margin: 0 auto; width: 100%; }
+
+      .filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 30px; }
+      .buscador {
+        flex: 1 1 280px;
+        padding: 13px 18px;
+        border-radius: 999px;
+        border: 1px solid var(--gris-linea);
+        background: #fff;
+        font: inherit;
+        font-size: 15px;
+        color: inherit;
+        outline: none;
+      }
+      .buscador:focus { border-color: var(--naranja); box-shadow: 0 0 0 3px rgba(245, 134, 52, 0.18); }
+
+      .modulos { display: flex; flex-wrap: wrap; gap: 8px; }
+      .modulo {
+        padding: 8px 15px;
+        border-radius: 999px;
+        border: 1px solid var(--gris-linea);
+        background: #fff;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--carbon-medio);
+        cursor: pointer;
+      }
+      .modulo:hover { border-color: rgba(245, 134, 52, 0.5); }
+      .modulo[aria-pressed="true"] { background: var(--carbon); border-color: var(--carbon); color: #fff; }
+
+      /* ── Tarjetas ───────────────────────────────────────────────────── */
+      .seccion + .seccion { margin-top: 40px; }
+      .titulo-seccion {
         font-size: 12px;
         font-weight: 800;
         letter-spacing: 0.14em;
         color: var(--naranja);
         text-transform: uppercase;
-        margin-bottom: 22px;
+        margin-bottom: 16px;
       }
 
-      .semanas { display: grid; gap: 18px; }
+      .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
 
-      .semana {
-        display: grid;
-        grid-template-columns: 96px 1fr auto;
-        align-items: center;
-        gap: 24px;
-        padding: 26px 28px;
+      .tutorial {
+        display: flex;
+        flex-direction: column;
         border-radius: var(--radio);
         background: #fff;
         border: 1px solid var(--gris-linea);
-        text-decoration: none;
+        overflow: hidden;
+        text-align: left;
+        font: inherit;
         color: inherit;
+        padding: 0;
+        cursor: pointer;
         transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
       }
-      .semana:hover {
+      .tutorial:hover, .tutorial:focus-visible {
         transform: translateY(-3px);
         box-shadow: var(--sombra);
         border-color: rgba(245, 134, 52, 0.4);
+        outline: none;
       }
 
-      .semana .marca {
-        display: grid;
-        place-items: center;
-        width: 96px; height: 96px;
-        border-radius: 20px;
-        background: var(--naranja-suave);
-        color: var(--naranja);
+      .miniatura {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        background: linear-gradient(135deg, var(--carbon), var(--carbon-medio));
+        background-size: cover;
+        background-position: center;
       }
-      .semana .marca span { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
-      .semana .marca strong { display: block; font-size: 34px; font-weight: 800; line-height: 1; }
-
-      .semana.reciente .marca { background: var(--naranja); color: #fff; }
-
-      .semana h2 { font-size: 21px; font-weight: 800; }
-      .semana .fecha {
-        display: block;
+      .miniatura::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        width: 58px; height: 58px;
+        border-radius: 50%;
+        background: var(--naranja) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E") no-repeat 55% 50% / 26px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      }
+      .duracion {
+        position: absolute;
+        right: 10px; bottom: 10px;
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.72);
+        color: #fff;
         font-size: 12px;
         font-weight: 700;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: var(--gris-texto);
-        margin-bottom: 6px;
-      }
-      .semana .resumen { margin-top: 8px; font-size: 14.5px; color: var(--gris-texto); }
-
-      .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
-      .chip {
-        padding: 4px 11px;
-        border-radius: 999px;
-        background: var(--carbon-suave);
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--carbon-medio);
+        z-index: 1;
       }
 
-      .semana .ver {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        padding: 11px 22px;
-        border-radius: 999px;
-        background: var(--carbon);
-        color: #fff;
-        font-size: 14px;
+      .cuerpo { padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 8px; }
+      .cuerpo .meta {
+        font-size: 11.5px;
         font-weight: 700;
-        white-space: nowrap;
-      }
-      .semana.reciente .ver { background: var(--naranja); }
-      .semana:hover .ver { background: var(--naranja); }
-
-      .insignia {
-        display: inline-block;
-        margin-left: 9px;
-        padding: 3px 10px;
-        border-radius: 999px;
-        background: var(--naranja);
-        color: #fff;
-        font-size: 10.5px;
-        font-weight: 800;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        vertical-align: middle;
+        color: var(--naranja);
       }
+      .cuerpo h2 { font-size: 18px; font-weight: 800; }
+      .cuerpo p { font-size: 14.5px; color: var(--gris-texto); }
+
+      .vacio {
+        padding: 56px 24px;
+        border-radius: var(--radio);
+        border: 1px dashed var(--gris-linea);
+        background: #fff;
+        text-align: center;
+        color: var(--gris-texto);
+      }
+      .vacio strong { display: block; color: var(--carbon); font-size: 17px; margin-bottom: 6px; }
+
+      /* ── Reproductor ────────────────────────────────────────────────── */
+      .reproductor {
+        width: min(1000px, calc(100vw - 32px));
+        max-height: calc(100vh - 32px);
+        padding: 0;
+        border: 0;
+        border-radius: var(--radio);
+        background: #fff;
+        box-shadow: var(--sombra);
+        overflow: auto;
+      }
+      .reproductor::backdrop { background: rgba(20, 18, 19, 0.72); }
+      .reproductor .video { aspect-ratio: 16 / 9; background: #000; }
+      .reproductor iframe, .reproductor video { width: 100%; height: 100%; border: 0; display: block; }
+      .reproductor .info { padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 10px; }
+      .reproductor .encabezado { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
+      .reproductor h2 { font-size: 22px; font-weight: 800; }
+      .reproductor .descripcion { color: var(--carbon-medio); white-space: pre-line; }
+      .reproductor .pasos { margin: 4px 0 0; padding-left: 22px; color: var(--carbon-medio); }
+      .reproductor .externo { font-size: 13.5px; font-weight: 700; color: var(--naranja); }
+      .cerrar {
+        flex: none;
+        width: 38px; height: 38px;
+        border-radius: 50%;
+        border: 0;
+        background: var(--carbon-suave);
+        font-size: 22px;
+        line-height: 1;
+        color: var(--carbon);
+        cursor: pointer;
+      }
+      .cerrar:hover { background: var(--naranja-suave); color: var(--naranja); }
 
       .pie {
         padding: 22px 32px;
@@ -202,349 +236,214 @@
       }
 
       @media (max-width: 760px) {
-        .contenido { padding: 44px 18px 60px; }
-        .portada { padding: 56px 18px 50px; }
-        .semana {
-          grid-template-columns: 72px 1fr;
-          gap: 18px;
-          padding: 22px 20px;
-        }
-        .semana .marca { width: 72px; height: 72px; border-radius: 16px; }
-        .semana .marca strong { font-size: 27px; }
-        .semana .ver { grid-column: 1 / -1; justify-content: center; }
+        .contenido { padding: 28px 16px 56px; }
+        .portada { padding: 48px 18px 42px; }
+        .rejilla { grid-template-columns: 1fr; }
       }
     </style>
   </head>
 
   <body>
     <header class="portada">
-      <span class="escudo"><img src="img/logo-davinci.png" alt="DaVinci" /></span>
-      <div><span class="etiqueta">Bitácora de avances</span></div>
-      <h1>Lo que construimos para <em>Mercados Titos</em></h1>
-      <p>
-        Cada semana dejamos aquí la entrega correspondiente, con capturas del sistema real.
-        Puedes volver a cualquier semana anterior cuando quieras.
-      </p>
+      <div><span class="etiqueta">Videotutoriales</span></div>
+      <h1>Aprende a usar el sistema de <em>Mercados Titos</em></h1>
+      <p>Videos cortos, paso a paso, de cada parte del sistema: punto de venta, cortes, pedidos, inventario y más.</p>
     </header>
 
     <main class="contenido">
-      <p class="titulo-listado">Entregas</p>
-
-      <div class="semanas">
-        <a class="semana reciente" href="semana-15.html">
-          <span class="marca"><span>Semana</span><strong>15</strong></span>
-          <div>
-            <span class="fecha">3 y 4 de noviembre de 2026</span>
-            <h2>Todo lo de la reunión del 28 de octubre ya está en el sistema, y cada caja trae su QR<span class="insignia">Nueva</span></h2>
-            <p class="resumen">
-              Quedaron aplicados los cuatro bloques de la reunión: pre-carga sin amarrar chofer y sin
-              montos en los traspasos, una tarjeta digital por folio, QR por caja con escaneo en carga,
-              acomodo y tienda, incidencias y bitácora de rutas, productos de temporada, solicitudes de
-              ruta de Progreso y un nivelador que ya mira lo que vende cada tienda. Además, las
-              pantallas muestran cuándo están cargando.
-            </p>
-            <div class="chips">
-              <span class="chip">Pre-carga</span>
-              <span class="chip">Montos ocultos</span>
-              <span class="chip">Tarjeta digital</span>
-              <span class="chip">QR por caja</span>
-              <span class="chip">Incidencias</span>
-              <span class="chip">Bitácora de rutas</span>
-              <span class="chip">Temporadas</span>
-              <span class="chip">Solicitudes de Progreso</span>
-              <span class="chip">Consumo por tienda</span>
-              <span class="chip">Indicadores de carga</span>
-            </div>
-          </div>
-          <span class="ver">
-            Ver
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
-          </span>
-        </a>
-
-        <a class="semana" href="octubre.html">
-          <span class="marca"><span>Mes</span><strong>Oct</strong></span>
-          <div>
-            <span class="fecha">Octubre de 2026 · resumen del mes</span>
-            <h2>El CEDIS ya se organiza en el sistema y la caja cobra con Banorte</h2>
-            <p class="resumen">
-              Todo octubre en una entrega. Quedaron aplicados los nueve puntos de la reunión del 21 de
-              octubre: rol de entregas sugerido y pantalla para la tele, segunda vuelta automática,
-              reglas de reparto, devoluciones a proveedores con fotos, lista diaria de faltantes,
-              mínimos en cajas y rotación de perecederos. La caja ya le manda el cobro a la terminal
-              Banorte y la Configuración se ordenó por temas.
-            </p>
-            <div class="chips">
-              <span class="chip">Rol de entregas</span>
-              <span class="chip">Pantalla en la tele</span>
-              <span class="chip">Segunda vuelta</span>
-              <span class="chip">Reglas de reparto</span>
-              <span class="chip">Devoluciones con foto</span>
-              <span class="chip">Faltantes por WhatsApp</span>
-              <span class="chip">Mínimos en cajas</span>
-              <span class="chip">Perecederos</span>
-              <span class="chip">Cobro con Banorte</span>
-              <span class="chip">Configuración por temas</span>
-            </div>
-          </div>
-          <span class="ver">
-            Ver
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
-          </span>
-        </a>
-
-        <a class="semana" href="semana-13.html">
-          <span class="marca"><span>Semana</span><strong>13</strong></span>
-          <div>
-            <span class="fecha">14 de octubre de 2026</span>
-            <h2>La terminal Banorte ya está en la red y sabemos qué falta</h2>
-            <p class="resumen">
-              Semana de preparación para cobrar con tarjeta desde el sistema. Se revisó la
-              documentación de Banorte, se localizó la terminal en la red y se le dejó una dirección
-              fija. Quedó definido el puente que conectará la caja con la terminal y la lista de lo
-              que tiene que mandar Banorte: credenciales, número de grupo, librería y dos anexos.
-            </p>
-            <div class="chips">
-              <span class="chip">Manual de Banorte</span>
-              <span class="chip">Terminal en la red</span>
-              <span class="chip">Dirección fija</span>
-              <span class="chip">Puente en la caja</span>
-              <span class="chip">Pendientes del banco</span>
-            </div>
-          </div>
-          <span class="ver">
-            Ver
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
-          </span>
-        </a>
-
-        <a class="semana" href="semana-12.html">
-          <span class="marca"><span>Semana</span><strong>12</strong></span>
-          <div>
-            <span class="fecha">5 de octubre de 2026</span>
-            <h2>El escáner ya llena la cuenta y el acceso llega completo</h2>
-            <p class="resumen">
-              Diez puntos aplicados. El escáner de código de barras agrega el producto directo a la
-              lista de cobro, aunque el lector le ponga una letra de más. El WhatsApp de acceso
-              confirma que el mensaje llegó y lleva el NIP de gerente y el de crear supervisores.
-              Todas las tablas quedaron a 20 renglones, y dar de alta sucursales, usuarios e iniciar
-              sesión ya no se traba.
-            </p>
-            <div class="chips">
-              <span class="chip">Escáner a la cuenta</span>
-              <span class="chip">Letra de más</span>
-              <span class="chip">NIP por WhatsApp</span>
-              <span class="chip">Entrega confirmada</span>
-              <span class="chip">Teléfono a 10 dígitos</span>
-              <span class="chip">52 o 521</span>
-              <span class="chip">Tablas de 20</span>
-              <span class="chip">Alta de sucursal</span>
-              <span class="chip">Login sin mayúsculas</span>
-              <span class="chip">Usuarios sin correo</span>
-            </div>
-          </div>
-          <span class="ver">
-            Ver
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
-          </span>
-        </a>
-
-        <a class="semana" href="semana-11.html">
-          <span class="marca"><span>Semana</span><strong>11</strong></span>
-          <div>
-            <span class="fecha">30 de septiembre de 2026</span>
-            <h2>La caja pesa en kilos y el ticket ya lleva la marca</h2>
-            <p class="resumen">
-              Cinco puntos aplicados. El peso de la báscula aparece a la vista, en kilos y listo
-              para aceptar, y el total se calcula al instante. La pantalla de pesado se simplificó, y el
-              ticket térmico ya lleva el logo de Mercados Titos, con un ticket de prueba para
-              revisar la impresora. Quedan pendientes el escáner de código de barras y la terminal
-              bancaria.
-            </p>
-            <div class="chips">
-              <span class="chip">Todo en kilos</span>
-              <span class="chip">Peso en vivo</span>
-              <span class="chip">Pantalla de pesado</span>
-              <span class="chip">Logo en el ticket</span>
-              <span class="chip">Ticket de prueba</span>
-            </div>
-          </div>
-          <span class="ver">
-            Ver
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
-          </span>
-        </a>
-
-        <a class="semana" href="semana-10.html">
-          <span class="marca"><span>Semana</span><strong>10</strong></span>
-          <div>
-            <span class="fecha">14 de septiembre de 2026</span>
-            <h2>La caja ya sabe descontar</h2>
-            <p class="resumen">
-              Los doce puntos de la lista, aplicados. El punto de venta ya calcula promociones
-              —porcentaje, pesos, 2x1 y 3x2— y las imprime desglosadas en el ticket. El supervisor
-              puede arquear la caja a medio turno sin cerrarla, los nueve puestos de su documento de
-              perfiles ya se asignan con sus permisos y sus pendientes escritos, y el Kardex Global
-              compara la venta de cada producto entre todas las sucursales.
-            </p>
-            <div class="chips">
-              <span class="chip">Promociones en caja</span>
-              <span class="chip">2x1 y 3x2</span>
-              <span class="chip">Arqueo sin cerrar</span>
-              <span class="chip">Diferencias de arqueo</span>
-              <span class="chip">Kardex Global</span>
-              <span class="chip">Buscador de productos</span>
-              <span class="chip">Nueve puestos</span>
-              <span class="chip">Usuarios con filtros</span>
-              <span class="chip">Fondo central</span>
-              <span class="chip">Corte diario imprimible</span>
-              <span class="chip">Faltantes al recibir</span>
-              <span class="chip">Costos de timbrado</span>
-            </div>
-          </div>
-          <span class="ver">
-            Ver
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
-          </span>
-        </a>
-
-        <a class="semana" href="semana-9.html">
-          <span class="marca"><span>Semana</span><strong>9</strong></span>
-          <div>
-            <span class="fecha">7 de septiembre de 2026</span>
-            <h2>La venta ya no se detiene por el inventario</h2>
-            <p class="resumen">
-              Los diez ajustes de la lista, aplicados. El punto de venta dejó de bloquear una venta
-              real porque el sistema traiga la existencia desfasada: cobra, avisa al área de compras
-              y deja el rastro para ajustar. Además los cobros con tarjeta distinguen crédito,
-              débito y American Express, cada encargado de turno tiene su propio NIP para autorizar,
-              y se corrigieron los dígitos que salían rotos en el ticket impreso.
-            </p>
-            <div class="chips">
-              <span class="chip">Venta sin existencia</span>
-              <span class="chip">Alerta a compras</span>
-              <span class="chip">Crédito / débito / AMEX</span>
-              <span class="chip">Tickets legibles</span>
-              <span class="chip">Dos recibos con tarjeta</span>
-              <span class="chip">NIP del encargado</span>
-              <span class="chip">Tope de dólares</span>
-              <span class="chip">Atajos de teclado</span>
-              <span class="chip">Buscador en el menú</span>
-              <span class="chip">Devolución por número</span>
-            </div>
-          </div>
-          <span class="ver">
-            Ver
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
-          </span>
-        </a>
-
-        <a class="semana" href="semana-8.html">
-          <span class="marca"><span>Semana</span><strong>8</strong></span>
-          <div>
-            <span class="fecha">1 de septiembre de 2026</span>
-            <h2>Cobros dobles resueltos, dólares, vales automáticos y roles</h2>
-            <p class="resumen">
-              Nueve de los diez ajustes pedidos. Encontramos por qué la intermitencia de red
-              generaba cobros dobles y lo cerramos de raíz. Además el mostrador ya cobra en dólares,
-              las tarjetas de vales se identifican solas, hay tickets de venta con el asterisco de
-              notas de venta, y matriz define desde una sola pantalla qué puede hacer cada usuario.
-            </p>
-            <div class="chips">
-              <span class="chip">Sin cobros dobles</span>
-              <span class="chip">Cobro más rápido</span>
-              <span class="chip">Pago en dólares</span>
-              <span class="chip">Vales por BIN</span>
-              <span class="chip">Tickets de venta</span>
-              <span class="chip">Usuarios y roles</span>
-              <span class="chip">Bitácora</span>
-              <span class="chip">Alertas de pedidos</span>
-              <span class="chip">Terminales de pago</span>
-            </div>
-          </div>
-          <span class="ver">
-            Ver
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
-          </span>
-        </a>
-
-        <a class="semana" href="semana-7.html">
-          <span class="marca"><span>Semana</span><strong>7</strong></span>
-          <div>
-            <span class="fecha">24 de agosto de 2026</span>
-            <h2>Folios legibles, vales de despensa y motivos configurables</h2>
-            <p class="resumen">
-              Las ventas ya llevan folio de seis dígitos, los vales de despensa se cobran como una
-              forma de pago más, el protocolo de notas de venta puede quedar abierto hasta que
-              matriz lo detenga y los motivos de cancelación y devolución los define matriz.
-            </p>
-            <div class="chips">
-              <span class="chip">Folios de 6 dígitos</span>
-              <span class="chip">Vales de despensa</span>
-              <span class="chip">Notas de venta indefinidas</span>
-              <span class="chip">Motivos configurables</span>
-              <span class="chip">Constancia fiscal comprobada</span>
-            </div>
-          </div>
-          <span class="ver">
-            Ver
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
-          </span>
-        </a>
-
-        <a class="semana" href="semana-6.html">
-          <span class="marca"><span>Semana</span><strong>6</strong></span>
-          <div>
-            <span class="fecha">14 de agosto de 2026</span>
-            <h2>Facturación, cancelaciones y venta en matriz</h2>
-            <p class="resumen">
-              Matriz ya vende de mostrador descontando su propio inventario, las notas de venta se
-              convierten en facturas con datos fiscales, y ninguna cancelación pasa sin NIP de
-              supervisor ni queda fuera de la bitácora.
-            </p>
-            <div class="chips">
-              <span class="chip">Punto de venta en matriz</span>
-              <span class="chip">Historial de ventas</span>
-              <span class="chip">Módulo de facturas</span>
-              <span class="chip">Timbrado SAT: propuesta</span>
-              <span class="chip">Cancelaciones con NIP</span>
-              <span class="chip">Constancia fiscal en PDF</span>
-              <span class="chip">Detener notas de venta</span>
-            </div>
-          </div>
-          <span class="ver">
-            Ver
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
-          </span>
-        </a>
-
-        <a class="semana" href="semana-5.html">
-          <span class="marca"><span>Semana</span><strong>5</strong></span>
-          <div>
-            <span class="fecha">10 de agosto de 2026</span>
-            <h2>Crédito, devoluciones y préstamos entre sucursales</h2>
-            <p class="resumen">
-              Clientes frecuentes con límite de crédito y estado de cuenta, crédito como forma de
-              pago en el punto de venta, devoluciones a 48 horas, préstamos de mercancía entre
-              tiendas y corte global desde matriz.
-            </p>
-            <div class="chips">
-              <span class="chip">Clientes con crédito</span>
-              <span class="chip">Crédito en el punto de venta</span>
-              <span class="chip">Devoluciones a 48 horas</span>
-              <span class="chip">Préstamos entre sucursales</span>
-              <span class="chip">Retiros con folio</span>
-              <span class="chip">Corte global</span>
-            </div>
-          </div>
-          <span class="ver">
-            Ver
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
-          </span>
-        </a>
+      <div class="filtros">
+        <input class="buscador" id="buscador" type="search" placeholder="Buscar un tutorial…" aria-label="Buscar un tutorial" />
+        <div class="modulos" id="modulos" role="group" aria-label="Filtrar por módulo"></div>
       </div>
+      <div id="listado"></div>
     </main>
 
-    <footer class="pie">DaVinci · Presentación de avances para Mercados Titos</footer>
+    <footer class="pie">¿No encuentras lo que buscas? Pide a administración que agreguen el tutorial.</footer>
+
+    <dialog class="reproductor" id="reproductor" aria-labelledby="reproductor-titulo">
+      <div class="video" id="reproductor-video"></div>
+      <div class="info">
+        <div class="encabezado">
+          <div>
+            <span class="cuerpo meta" id="reproductor-meta" style="padding:0"></span>
+            <h2 id="reproductor-titulo"></h2>
+          </div>
+          <button class="cerrar" id="cerrar" type="button" aria-label="Cerrar">×</button>
+        </div>
+        <p class="descripcion" id="reproductor-descripcion"></p>
+        <ol class="pasos" id="reproductor-pasos"></ol>
+        <a class="externo" id="reproductor-enlace" target="_blank" rel="noopener noreferrer">Abrir el video en otra pestaña ↗</a>
+      </div>
+    </dialog>
+
+    <script>
+      /*
+       * ── AQUÍ SE AGREGAN LOS TUTORIALES ─────────────────────────────────────
+       *
+       * Copia un bloque, llénalo y guárdalo. Se muestran en el orden en que están,
+       * agrupados por módulo.
+       *
+       *   modulo       Sección donde aparece (ej. "Punto de venta", "Cortes").
+       *   titulo       Título del video.
+       *   descripcion  Qué se aprende en el video. Puede tener varias líneas.
+       *   video        Liga del video. Se reproduce aquí mismo si es de YouTube,
+       *                Vimeo, Google Drive o Loom, o un archivo .mp4 en
+       *                /presentacion/videos/. Cualquier otra liga se abre aparte.
+       *   duracion     (opcional) Ej. "3:20".
+       *   para         (opcional) Quién debe verlo. Ej. "Cajeros".
+       *   pasos        (opcional) Lista corta de pasos que se ven en el video.
+       *   miniatura    (opcional) Imagen de portada. En YouTube se toma sola.
+       *
+       * Ejemplo:
+       *
+       *   {
+       *     modulo: "Punto de venta",
+       *     titulo: "Cómo hacer una venta",
+       *     descripcion: "Buscar productos por SKU o nombre, pesar en báscula y cobrar.",
+       *     video: "https://www.youtube.com/watch?v=XXXXXXXXXXX",
+       *     duracion: "4:10",
+       *     para: "Cajeros",
+       *     pasos: ["Escanea o escribe el SKU", "Revisa el total", "Cobra en efectivo o tarjeta"],
+       *   },
+       */
+      const TUTORIALES = [
+      ];
+
+      // ── Liga → reproductor incrustado ─────────────────────────────────────
+      function incrustar(url) {
+        let u;
+        try { u = new URL(url, location.href); } catch { return null; }
+        const host = u.hostname.replace(/^www\.|^m\./, "");
+
+        if (host === "youtu.be" || host.endsWith("youtube.com")) {
+          let id = host === "youtu.be" ? u.pathname.slice(1) : u.searchParams.get("v");
+          const partes = u.pathname.split("/").filter(Boolean);
+          if (!id && ["shorts", "embed", "live"].includes(partes[0])) id = partes[1];
+          if (!id) return null;
+          const inicio = parseInt(u.searchParams.get("t") || u.searchParams.get("start") || "0", 10);
+          return {
+            tipo: "iframe",
+            src: `https://www.youtube-nocookie.com/embed/${id}?rel=0&autoplay=1${inicio ? `&start=${inicio}` : ""}`,
+            miniatura: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+          };
+        }
+        if (host.endsWith("vimeo.com")) {
+          const id = u.pathname.split("/").filter(Boolean).find((p) => /^\d+$/.test(p));
+          return id ? { tipo: "iframe", src: `https://player.vimeo.com/video/${id}?autoplay=1` } : null;
+        }
+        if (host === "drive.google.com") {
+          const id = (u.pathname.match(/\/file\/d\/([^/]+)/) || [])[1] || u.searchParams.get("id");
+          return id ? { tipo: "iframe", src: `https://drive.google.com/file/d/${id}/preview` } : null;
+        }
+        if (host.endsWith("loom.com")) {
+          const id = (u.pathname.match(/\/(?:share|embed)\/([a-zA-Z0-9]+)/) || [])[1];
+          return id ? { tipo: "iframe", src: `https://www.loom.com/embed/${id}?autoplay=1` } : null;
+        }
+        if (/\.(mp4|webm|mov)$/i.test(u.pathname)) return { tipo: "video", src: u.href };
+        return null;
+      }
+
+      // ── Pintado ───────────────────────────────────────────────────────────
+      const $ = (id) => document.getElementById(id);
+      const sinAcentos = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+      const el = (tag, props = {}, ...hijos) => {
+        const n = Object.assign(document.createElement(tag), props);
+        n.append(...hijos.filter((h) => h != null && h !== ""));
+        return n;
+      };
+
+      const modulos = [...new Set(TUTORIALES.map((t) => t.modulo || "General"))];
+      let moduloActivo = "Todos";
+
+      function pintarModulos() {
+        const caja = $("modulos");
+        caja.replaceChildren();
+        if (modulos.length < 2) return;
+        for (const m of ["Todos", ...modulos]) {
+          const b = el("button", { type: "button", className: "modulo", textContent: m });
+          b.setAttribute("aria-pressed", String(m === moduloActivo));
+          b.onclick = () => { moduloActivo = m; pintarModulos(); pintar(); };
+          caja.append(b);
+        }
+      }
+
+      function tarjeta(t) {
+        const emb = incrustar(t.video);
+        const mini = el("div", { className: "miniatura" }, t.duracion ? el("span", { className: "duracion", textContent: t.duracion }) : null);
+        const imagen = t.miniatura || emb?.miniatura;
+        if (imagen) mini.style.backgroundImage = `url("${imagen}")`;
+        const meta = [t.modulo || "General", t.para].filter(Boolean).join(" · ");
+        const b = el(
+          "button",
+          { type: "button", className: "tutorial" },
+          mini,
+          el("div", { className: "cuerpo" },
+            el("span", { className: "meta", textContent: meta }),
+            el("h2", { textContent: t.titulo }),
+            t.descripcion ? el("p", { textContent: t.descripcion.split("\n")[0] }) : null
+          )
+        );
+        b.onclick = () => abrir(t);
+        return b;
+      }
+
+      function pintar() {
+        const q = sinAcentos($("buscador").value.trim());
+        const visibles = TUTORIALES.filter((t) => {
+          if (moduloActivo !== "Todos" && (t.modulo || "General") !== moduloActivo) return false;
+          if (!q) return true;
+          return sinAcentos([t.titulo, t.descripcion, t.modulo, t.para, ...(t.pasos || [])].join(" ")).includes(q);
+        });
+
+        const listado = $("listado");
+        listado.replaceChildren();
+        if (visibles.length === 0) {
+          listado.append(
+            TUTORIALES.length === 0
+              ? el("div", { className: "vacio" }, el("strong", { textContent: "Pronto habrá tutoriales aquí" }), "Estamos grabando los videos de cada parte del sistema.")
+              : el("div", { className: "vacio" }, el("strong", { textContent: "No hay tutoriales con esa búsqueda" }), "Prueba con otra palabra o elige otro módulo.")
+          );
+          return;
+        }
+        for (const m of modulos) {
+          const deModulo = visibles.filter((t) => (t.modulo || "General") === m);
+          if (!deModulo.length) continue;
+          listado.append(
+            el("section", { className: "seccion" },
+              el("p", { className: "titulo-seccion", textContent: m }),
+              el("div", { className: "rejilla" }, ...deModulo.map(tarjeta))
+            )
+          );
+        }
+      }
+
+      function abrir(t) {
+        const emb = incrustar(t.video);
+        if (!emb) { window.open(t.video, "_blank", "noopener,noreferrer"); return; }
+
+        const video = $("reproductor-video");
+        video.replaceChildren(
+          emb.tipo === "video"
+            ? el("video", { src: emb.src, controls: true, autoplay: true })
+            : el("iframe", { src: emb.src, title: t.titulo, allow: "autoplay; fullscreen; picture-in-picture; encrypted-media", allowFullscreen: true })
+        );
+        $("reproductor-meta").textContent = [t.modulo || "General", t.para, t.duracion].filter(Boolean).join(" · ");
+        $("reproductor-titulo").textContent = t.titulo;
+        $("reproductor-descripcion").textContent = t.descripcion || "";
+        const pasos = $("reproductor-pasos");
+        pasos.replaceChildren(...(t.pasos || []).map((p) => el("li", { textContent: p })));
+        pasos.hidden = !t.pasos?.length;
+        $("reproductor-enlace").href = t.video;
+        $("reproductor").showModal();
+      }
+
+      $("reproductor").addEventListener("close", () => $("reproductor-video").replaceChildren());
+      $("reproductor").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+      $("cerrar").onclick = () => $("reproductor").close();
+      $("buscador").addEventListener("input", pintar);
+
+      pintarModulos();
+      pintar();
+    </script>
   </body>
 </html>
