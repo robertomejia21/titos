@@ -372,7 +372,6 @@
         if (estadoCarga !== "listo") {
           const avisos = {
             cargando: ["Cargando tutoriales…", ""],
-            "sin-sesion": ["Inicia sesión para ver los tutoriales", "Entra al sistema y vuelve a abrir Tutoriales desde el menú."],
             error: ["No se pudieron cargar los tutoriales", "Revisa tu conexión y recarga la página."],
           };
           const [titulo, detalle] = avisos[estadoCarga];
@@ -429,7 +428,6 @@
       async function cargar() {
         try {
           const res = await fetch("/api/tutoriales", { credentials: "same-origin" });
-          if (res.status === 401) { estadoCarga = "sin-sesion"; return; }
           if (!res.ok) throw new Error(String(res.status));
           TUTORIALES = await res.json();
           modulos = [...new Set(TUTORIALES.map((t) => t.modulo || "General"))];

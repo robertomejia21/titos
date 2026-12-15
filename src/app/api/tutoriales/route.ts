@@ -5,16 +5,15 @@ import { requireSession, unauthorized, badRequest, puede, sinPermiso } from "@/l
 import { PERMISO_TUTORIALES, leerTutorial } from "@/lib/tutoriales";
 
 /**
- * Tutoriales activos, para cualquier usuario con sesión (la página de
- * Tutoriales es para todos los puestos). Con ?todos=1, quien los administra ve
- * también los ocultos.
+ * Tutoriales activos. Es pública (sin sesión) para que alguien pueda aprender
+ * el sistema antes de que le den usuario; el proxy la deja pasar solo en GET.
+ * Con ?todos=1, quien los administra (con sesión) ve también los ocultos.
  */
 export async function GET(req: NextRequest) {
   const session = await requireSession(req);
-  if (!session) return unauthorized();
 
   await connectDB();
-  const todos = new URL(req.url).searchParams.get("todos") === "1" && puede(session, PERMISO_TUTORIALES);
+  const todos = !!session && new URL(req.url).searchParams.get("todos") === "1" && puede(session, PERMISO_TUTORIALES);
   const tutoriales = await Tutorial.find(todos ? {} : { activo: true })
     .sort({ orden: 1, createdAt: 1 })
     .lean();
