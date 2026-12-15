@@ -52,6 +52,8 @@ import {
   ListChecks,
   SlidersHorizontal,
   type LucideIcon,
+  Check,
+  Copy,
 } from "lucide-react";
 import { opcionesBusqueda } from "@/lib/busqueda";
 import { permisoDeRuta, tienePermiso } from "@/lib/permisos";
@@ -289,6 +291,9 @@ export function Sidebar({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const mouseDownOnOverlay = useRef(false);
+  const buscadorRef = useRef<HTMLInputElement>(null);
+  const [ligaCopiada, setLigaCopiada] = useState(false);
+  const [pedirFocoBuscador, setPedirFocoBuscador] = useState(0);
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
     for (const category of MATRIZ_NAV) {
@@ -335,6 +340,41 @@ export function Sidebar({
     window.open("/presentacion/index.html", "tutoriales-titos", "noopener,noreferrer");
   }
 
+  // Liga pública de los tutoriales (no pide login), para compartir con quien
+  // todavía no tiene usuario.
+  async function copiarLigaTutoriales() {
+    const liga = `${window.location.origin}/tutoriales`;
+    try {
+      await navigator.clipboard.writeText(liga);
+      setLigaCopiada(true);
+      setTimeout(() => setLigaCopiada(false), 2000);
+    } catch {
+      window.prompt("Copia la liga de los tutoriales:", liga);
+    }
+  }
+
+  // Ctrl+K (⌘K en Mac) lleva directo al buscador desde cualquier pantalla. Si
+  // el menú está contraído se abre (sin cambiar la preferencia guardada) y en
+  // celular se abre el cajón.
+  useEffect(() => {
+    function alTeclear(e: KeyboardEvent) {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "k") return;
+      e.preventDefault();
+      setCollapsed(false);
+      setMobileOpen(true);
+      setPedirFocoBuscador((n) => n + 1);
+    }
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  }, []);
+
+  // Se enfoca ya pintado: contraído, el buscador no existe hasta que se expande.
+  useEffect(() => {
+    if (!pedirFocoBuscador) return;
+    buscadorRef.current?.focus();
+    buscadorRef.current?.select();
+  }, [pedirFocoBuscador]);
+
   function toggleCategory(label: string) {
     setOpenCategories((prev) => ({ ...prev, [label]: !prev[label] }));
   }
@@ -379,7 +419,7 @@ export function Sidebar({
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         } ${collapsed ? "w-64 md:w-20" : "w-64"}`}
       >
-        <div className={`flex items-center gap-2 border-b border-black/5 px-4 py-4 ${collapsed ? "md:justify-center md:px-0" : ""}`}>
+        <div className={`flex items-center gap-2 border-b border-black/5 px-4 py-4 ${collapsed ? "md:flex-col md:justify-center md:px-0" : ""}`}>
           {collapsed ? (
             <Image
               src="/media/favicon.png"
@@ -391,6 +431,14 @@ export function Sidebar({
           ) : (
             <Image src="/media/logo.png" alt="Mercados Titos" width={512} height={184} className="h-8 w-auto md:h-9" />
           )}
+          <button
+            onClick={toggleCollapsed}
+            title={collapsed ? "Expandir menú" : "Contraer menú"}
+            aria-label={collapsed ? "Expandir menú" : "Contraer menú"}
+            className={`hidden rounded-lg p-1.5 text-black/40 hover:bg-titos-green-100 hover:text-black/60 md:block ${collapsed ? "" : "ml-auto"}`}
+          >
+            {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
+          </button>
           <button
             onClick={() => setMobileOpen(false)}
             className="ml-auto rounded-lg p-1.5 text-black/40 hover:bg-titos-green-100 hover:text-black/60 md:hidden"
@@ -416,6 +464,7 @@ export function Sidebar({
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-black/30" />
               <input
+                ref={buscadorRef}
                 type="search"
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
@@ -433,7 +482,7 @@ export function Sidebar({
                     setMobileOpen(false);
                   }
                 }}
-                placeholder="Buscar en el menú..."
+                placeholder="Buscar en el menú... (Ctrl+K)"
                 aria-label="Buscar en el menú"
                 className="w-full rounded-lg border border-black/10 bg-black/2 py-2 pl-8 pr-2.5 text-sm text-titos-green-900 outline-none placeholder:text-black/30 focus:border-titos-green-500 focus:bg-white"
               />
@@ -555,28 +604,31 @@ export function Sidebar({
         </nav>
 
         {/* Videotutoriales del sistema, para todos los puestos; abre en una
-            ventana aparte para no perder la pantalla en la que se está trabajando. */}
-        <button
-          onClick={abrirTutoriales}
-          title={collapsed ? "Tutoriales" : undefined}
-          className={`flex items-center gap-2 border-t border-black/5 bg-titos-orange-100/50 px-5 py-3 text-xs font-semibold text-titos-orange-700 transition-colors hover:bg-titos-orange-100 ${
-            collapsed ? "md:justify-center md:px-0" : ""
-          }`}
-        >
-          <CirclePlay className="h-4 w-4 shrink-0" />
-          <span className={collapsed ? "md:hidden" : ""}>Tutoriales</span>
-        </button>
-
-        <button
-          onClick={toggleCollapsed}
-          title={collapsed ? "Expandir menú" : "Contraer menú"}
-          className={`hidden items-center gap-2 border-t border-black/5 px-5 py-3 text-xs font-medium text-black/40 hover:bg-titos-green-100 hover:text-black/60 md:flex ${
-            collapsed ? "md:justify-center md:px-0" : ""
-          }`}
-        >
-          {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
-          <span className={collapsed ? "md:hidden" : ""}>Contraer menú</span>
-        </button>
+            ventana aparte para no perder la pantalla en la que se está trabajando.
+            Al lado, copiar la liga pública para compartirla. */}
+        <div className="flex items-stretch border-t border-black/5 bg-titos-orange-100/50">
+          <button
+            onClick={abrirTutoriales}
+            title={collapsed ? "Tutoriales" : undefined}
+            className={`flex flex-1 items-center gap-2 px-5 py-3 text-xs font-semibold text-titos-orange-700 transition-colors hover:bg-titos-orange-100 ${
+              collapsed ? "md:justify-center md:px-0" : ""
+            }`}
+          >
+            <CirclePlay className="h-4 w-4 shrink-0" />
+            <span className={collapsed ? "md:hidden" : ""}>Tutoriales</span>
+          </button>
+          <button
+            onClick={copiarLigaTutoriales}
+            title="Copiar liga de los tutoriales (se abre sin iniciar sesión)"
+            aria-label="Copiar liga de los tutoriales"
+            className={`flex items-center gap-1.5 px-4 text-xs font-medium text-titos-orange-700 transition-colors hover:bg-titos-orange-100 ${
+              collapsed ? "md:hidden" : ""
+            }`}
+          >
+            {ligaCopiada ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+            {ligaCopiada ? "¡Copiada!" : "Copiar liga"}
+          </button>
+        </div>
 
         <div className={`flex items-center gap-2.5 border-t border-black/5 p-4 ${collapsed ? "md:justify-center md:px-2" : ""}`}>
           <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-titos-green-100 text-xs font-bold text-titos-green-700 ${collapsed ? "md:hidden" : ""}`}>

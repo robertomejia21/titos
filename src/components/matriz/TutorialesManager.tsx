@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Check, CirclePlay, Copy, ExternalLink, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, CirclePlay, ExternalLink, Plus } from "lucide-react";
 import { Button, Card, EmptyState, FormField, FormGrid, Input } from "@/components/ui";
 import { Modal } from "@/components/Modal";
 import { SkeletonTabla } from "@/components/Skeleton";
@@ -193,20 +193,6 @@ export function TutorialesManager() {
   const [loading, setLoading] = useState(true);
   const [editando, setEditando] = useState<Tutorial | null | "nuevo">(null);
   const [moviendo, setMoviendo] = useState(false);
-  const [ligaCopiada, setLigaCopiada] = useState(false);
-
-  // Liga pública (no pide login) para compartir con quien aún no tiene usuario.
-  async function copiarLiga() {
-    const liga = `${window.location.origin}/tutoriales`;
-    try {
-      await navigator.clipboard.writeText(liga);
-      setLigaCopiada(true);
-      setTimeout(() => setLigaCopiada(false), 2000);
-    } catch {
-      // Sin permiso de portapapeles: se muestra para copiarla a mano.
-      window.prompt("Copia la liga de los tutoriales:", liga);
-    }
-  }
 
   async function cargar() {
     const res = await fetch("/api/tutoriales?todos=1").catch(() => null);
@@ -242,11 +228,7 @@ export function TutorialesManager() {
         <p className="text-sm text-black/60">
           Lo que agregues aquí aparece en el botón <strong>Tutoriales</strong> del menú, para todos los puestos.
         </p>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="ghost" onClick={copiarLiga} title="Liga pública: se abre sin iniciar sesión">
-            {ligaCopiada ? <Check className="mr-1.5 inline h-4 w-4 text-green-600" /> : <Copy className="mr-1.5 inline h-4 w-4" />}
-            {ligaCopiada ? "¡Liga copiada!" : "Copiar liga"}
-          </Button>
+        <div className="flex gap-2">
           <Button variant="ghost" onClick={() => window.open("/presentacion/index.html", "tutoriales-titos", "noopener,noreferrer")}>
             <ExternalLink className="mr-1.5 inline h-4 w-4" />
             Ver la página
