@@ -144,6 +144,13 @@ function LoginForm() {
               </p>
             </form>
 
+            <p className="mt-6 text-center text-sm text-black/60">
+              ¿Eres nuevo?{" "}
+              <a href="/tutoriales" target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2">
+                Mira los videotutoriales
+              </a>
+            </p>
+
             <p className="mt-10 text-center text-xs text-black/30">
               © {new Date().getFullYear()} Mercados Titos. Todos los derechos reservados.
             </p>

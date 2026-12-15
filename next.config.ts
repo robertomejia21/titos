@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pdfjs-dist"],
   // El service worker (modo sin internet / app instalable) no debe quedarse en
   // caché del navegador: así cada despliegue llega a las cajas.
+  // Dirección corta y pública para compartir los videotutoriales.
+  async redirects() {
+    return [{ source: "/tutoriales", destination: "/presentacion/index.html", permanent: false }];
+  },
   async headers() {
     return [
       {

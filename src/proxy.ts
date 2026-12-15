@@ -10,7 +10,11 @@ export async function proxy(req: NextRequest) {
   const isMatrizRoute = pathname.startsWith("/matriz");
   const isSucursalRoute = pathname.startsWith("/sucursal");
 
-  const isApiRoute = pathname.startsWith("/api/") && !pathname.startsWith("/api/auth/") && !pathname.startsWith("/api/cron/");
+  // La lista de tutoriales es pública (solo lectura): así alguien puede
+  // aprender el sistema antes de tener usuario. Crear/editar sigue protegido.
+  const esTutorialesPublico = pathname === "/api/tutoriales" && req.method === "GET";
+  const isApiRoute =
+    pathname.startsWith("/api/") && !pathname.startsWith("/api/auth/") && !pathname.startsWith("/api/cron/") && !esTutorialesPublico;
   if (!isMatrizRoute && !isSucursalRoute && !isApiRoute) {
     return NextResponse.next();
   }
