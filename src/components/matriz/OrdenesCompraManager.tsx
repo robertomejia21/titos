@@ -391,7 +391,19 @@ function OrdenModal({
     const producto = productos.find((p) => p._id === nuevoProductoId);
     const cantidad = Number(nuevaCantidad);
     if (!producto || !cantidad || cantidad <= 0) return;
-    if (items.some((i) => i.productoId === producto._id)) return;
+    if (items.some((i) => i.productoId === producto._id)) {
+      // Si el producto ya está en la orden, se suma la cantidad a su línea.
+      setItems((prev) =>
+        prev.map((i) =>
+          i.productoId === producto._id
+            ? { ...i, cantidadOrdenada: (Number(i.cantidadOrdenada) || 0) + cantidad }
+            : i
+        )
+      );
+      setNuevoProductoId("");
+      setNuevaCantidad("");
+      return;
+    }
 
     setItems((prev) => [
       ...prev,
